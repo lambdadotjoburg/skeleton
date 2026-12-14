@@ -117,7 +117,7 @@ http://127.0.0.1:80/api/
 The corresponding backend endpoint may be available directly at:
 
 ```text
-http://127.0.0.1:8080/
+http://127.0.0.1:8000/
 ```
 
 Actual routes depend on the client's `skeleton.json` server & gateway config.
