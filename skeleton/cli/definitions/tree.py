@@ -2,6 +2,7 @@ from typing import Any
 
 from ...context.roles import Role
 from ...context.context import CLIContext
+
 from ...decorators.command import command
 
 from ..implementations.tree import tree as execute_tree
@@ -31,7 +32,7 @@ from ..implementations.tree import tree as execute_tree
     defaults={
 
         "dir": ".", # dir to traverse
-        "depth": "1", # integer/number
+        "depth": 1, # integer/number
         "exclude": [], # pattern
     }
 )

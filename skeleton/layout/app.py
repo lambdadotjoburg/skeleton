@@ -2,12 +2,7 @@ import dataclasses
 
 from pathlib import Path
 
-from typing import Literal
-
-from ..repository.manifest import (
-    PackageManifest,
-    PyProjectManifest,
-)
+from ..config.skeleton import Skeleton
 
 @dataclasses.dataclass(
     frozen=True,
@@ -16,6 +11,13 @@ from ..repository.manifest import (
 class AppLayout:
 
     root: Path
+
+    _skeleton: Skeleton | None = dataclasses.field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+    )
 
     @property
     def backend(self) -> Path:
@@ -35,11 +37,7 @@ class AppLayout:
 
     @property
     def license(self) -> Path:
-        return self.root / "LICENSE.md"
-
-    @property
-    def package(self) -> Path:
-        return self.frontend / "package.json"
+        return self.root / "LICENSE"
 
     @property
     def index(self) -> Path:
@@ -53,17 +51,15 @@ class AppLayout:
     def pyproject(self) -> Path:
         return self.backend / "pyproject.toml"
 
-    def manifest(
-        self,
-        resource: Literal["frontend", "backend"],
-    ) -> PackageManifest | PyProjectManifest:
+    @property
+    def skeleton(self) -> Skeleton:
 
-        if resource == "frontend":
+        if self._skeleton is None:
 
-            return PackageManifest(path=self.package)
+            object.__setattr__(
+                self, "_skeleton",
+                Skeleton(root=self.root)
+            )
 
-        if resource == "backend":
-
-            return PyProjectManifest(path=self.pyproject)
-
-        raise ValueError("Unsupported manifest resouce type!")
+        assert self._skeleton is not None
+        return self._skeleton

@@ -1,14 +1,17 @@
+from __future__ import annotations
+
 from ..cmd.types import Values
-from ..cmd.command import Command
+from ..cmd.types import ContextT
+from ..cmd.types import DefinitionT
 
 def custom_bump_parser(
-    definition: Command.Definition,
+    definition: DefinitionT[ContextT],
     tokens: list[str],
 ) -> Values:
 
     from ..cmd.parser import defaults
 
-    values = defaults(definition)
+    values = defaults(definition.defaults)
 
     seen: set[str] = set()
     index = 0

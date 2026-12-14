@@ -2,22 +2,31 @@
 
 A client project consists of three main directories:
 
-- `config/` - project and service configuration files.
-- `backend/` - Python application and API.
-- `frontend/` - TypeScript application and static assets.
+- `backend/` - (optional) Python backend API application.
+- `frontend/` - (optional) TypeScript frontend, including static assets.
+- `plugins/` - (optional) skeleton command-line extension point.
 
-The project root also contains its `README.md` and `.gitignore` files.
+These folder names depend on the client's `skeleton.json` config,
+and are created for the first time after project initialization!
 
-Dependency installation creates a backend `.venv/` and frontend `node_modules/` directory.
+The project root also contains `README.md`, `LISENCE` & `.gitignore` files.
 
-The exact structure depends on the selected frontend profile and project configuration.
+Dependency installation creates a backend `.venv/` & frontend `node_modules/` directory.
 
-Optional VS Code settings are generated in `.vscode/`.
+The exact structure depends on the selected frontend profile & project config.
 
-To generate the optional `.vscode` settings for mypy support, run:
+The framework does NOT manager client project dependencies.
+
+The client's backend boilerplate includes `pyproject.toml`
+
+The client's frontend boilerplate includes `package.json`
+
+Optional VSCode settings are generated in `.vscode/`.
+
+To generate the optional `.vscode` settings for pylance support, run:
 
 ```bash
-skeleton --vscode --feature mypy
+skeleton --vscode --feature pylance
 ```
 
 To generate the optional `.vscode` settings for markdown support, run:

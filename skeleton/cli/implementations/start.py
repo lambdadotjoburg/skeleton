@@ -1,99 +1,168 @@
 from typing import Any
 
-from ...decorators.roles import roles
-from ...context.roles import Role
+from ...runtime.config import RuntimeConfig
+
 from ...context.context import CLIContext
+
 from ...layout.client import ClientLayout
 
 def validate(client: ClientLayout) -> bool:
 
     from ...runtime.mode import RuntimeMode
 
-    if not client.frontend.root.is_dir():
-        print("Client frontend directory not found.")
-        return False
+    if client.skeleton.config.frontend is not None:
 
-    if not client.frontend.package.is_file():
-        print("Frontend package.json not found.")
-        return False
+        frontend = client.frontend
 
-    if not (client.frontend.root / "node_modules").is_dir():
-        print("Frontend dependencies not installed. Run --install.")
-        return False
-
-    if not client.backend.root.is_dir():
-        print("Client backend directory not found.")
-        return False
-
-    if not client.backend.venv_python.is_file():
-        print("Client backend virtual environment not found. Run --install.")
-        return False
-
-    if client.mode == RuntimeMode.DEV:
-        if not client.frontend.webpack.is_file():
-            print(f"Webpack config not found: {client.frontend.webpack}")
+        if not frontend.root.is_dir():
+            print("Client frontend dir not found!")
             return False
 
-    elif client.mode == RuntimeMode.PREVIEW:
-        if not client.frontend.outdir.is_dir():
-            print(f"Frontend distribution not found: {client.frontend.outdir}")
+        if not frontend.package.is_file():
+            print("Frontend package.json not found!")
+            return False
+
+        if not (frontend.node_modules).is_dir():
+            print(
+                "Frontend dependencies not installed!\n" \
+                "Run --install."
+            )
+            return False
+
+        if client.mode == RuntimeMode.DEV:
+            if not frontend.webpack.runtime.is_file():
+                print(
+                    f"webpack runtime config not found: "
+                    f"{frontend.webpack.runtime}"
+                )
+                return False
+    
+        elif client.mode == RuntimeMode.PREVIEW:
+            if not frontend.outdir.is_dir():
+                print(
+                    "Frontend dist not found: "
+                    f"{frontend.outdir}"
+                )
+                return False
+
+    if client.skeleton.config.backend is not None:
+
+        backend = client.backend
+
+        if not backend.root.is_dir():
+            print("Client backend dir not found!")
+            return False
+
+        if not backend.venv_python.is_file():
+            print(
+                "Client backend venv not found!\n" \
+                "Run --init."
+            )
+            return False
+
+        if not backend.pyproject.is_file():
+            print(
+                "Client pyproject not found!\n" \
+                "Run --init."
+            )
             return False
 
     return True
 
-@roles(Role.CLIENT)
 def start(
     *,
     values: dict[str, Any],
     context: CLIContext,
 ) -> int:
 
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
     client = context.CLIENT
 
     if client is None:
         raise RuntimeError("Client layout is unavailable.")
 
-    try:
-    
-        client.config.require(
-            [
-                "skeleton-fastapi.json",
-                "skeleton-project.json",
-                "skeleton-portal.json",
-                "skeleton-proxy.json",
-                "skeleton-runtime.json",
-                "skeleton-schemas.json",
-                "skeleton-servers.json",
-            ]
-        )
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
-        # configured/explicit runtime mode.
-        
-        mode = values.get("mode")
+    from ...config.construct import construct
+    from ...runtime.overrides import RuntimeOverrides
 
-        if mode is not None:
-            
-            from ...runtime.mode import RuntimeMode
-
-            client.runtime.mode = RuntimeMode(mode)
-
-        if not validate(client):
-            return 1
-    
-    except FileNotFoundError as error:
-
-        print(
-            "\nCannot start skeleton server.\n"
-            f"{error}\n\n"
-            "Run skeleton --config, --init, --install first!"
-        )
-
-        return 1
+    skeleton = client.skeleton
 
     framework = context.FRAMEWORK
 
-    engine = framework.engine(client=client)
+    mode = values.pop("mode", None)
 
-    from ...engine.run import run
+    tls_values: dict[str, str | None] = {
+        "ssl-certfile": values.pop("ssl-certfile", None),
+        "ssl-keyfile": values.pop("ssl-keyfile", None),
+    }
 
-    return run(engine=engine)
+    tls = (
+        tls_values
+        if any(
+            value is not None
+            for value in
+            tls_values.values()
+        ) else None
+    )
+
+    overrides = construct(
+        RuntimeOverrides,
+        {
+            "cwd": client.root,
+            "mode": mode,
+            "tls": tls,
+            "network": { **values },
+        }
+    )
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    from ...layout.gateway import GatewayLayout
+    from ...repository.project import ProjectRepository
+
+    repository = ProjectRepository(
+
+        gateway = GatewayLayout(
+            root=(
+                framework.root
+                / "skeleton"
+                / "server"
+            ),
+            project=skeleton.config.gateway,
+        ),
+
+        frontend=(
+            client.frontend
+            if skeleton.config.frontend
+            is not None else None
+        ),
+
+        backend=(
+            client.backend
+            if skeleton.config.backend
+            is not None else None
+        ),
+    )
+
+    config = RuntimeConfig(
+        profile=client.profile,
+        mode=client.mode,
+        cwd=client.root,
+        root=framework.root,
+        repository=repository,
+    ).resolve(overrides)
+
+    # %*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    if not validate(client):
+        return 1
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    from ...engine.engine import Engine
+    
+    return Engine(config=config).run()
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#

@@ -1,75 +1,121 @@
-import sys, uvicorn
+import sys
 
 from pathlib import Path
 
 from ..cmd.command import Command
-from ..runtime.mode import RuntimeMode
-from ..runtime.server import ServerName
 
-CMD_DEF_SERVER = Command.Definition(
+#%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+CMD_DEF_SERVER: Command.Definition[None] = Command.Definition(
 
     name="server",
 
     description="start skeleton reverse proxy gateway",
 
     arguments={
-        
-        "root": "*",
-        "cwd": "*",
-
-        "mode": [
-            mode.value
-            for mode in RuntimeMode
-        ],
+        "root": "*", # --root C:/Users/<username>/Desktop/project/app/
+        "core": "*", # --core .skeleton/core.json
+        "services": "*", # --services .skeleton/services.json
     },
-
-    defaults={ "mode": None }
 )
+
+#%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
 def main() -> int:
 
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    # get raw cli input!
+
     from ..cmd.parser import parse
-
-    from ..layout.client import ClientLayout
-    from ..layout.server import ServerLayout
-
-    from .app import create_app
 
     values = parse(
         CMD_DEF_SERVER,
         sys.argv[1:],
     )
 
-    root = values["root"]
-    cwd = values["cwd"]
-    mode = values["mode"]
+    cwd = values["root"]
 
-    if not isinstance(root, str):
-        raise ValueError("Invalid server root.")
+    core_config_file_path = values["core"]
+
+    services_config_file_path = values["services"]
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    # validate raw cli input!
 
     if not isinstance(cwd, str):
-        raise ValueError("Invalid client root.")
+        raise ValueError("Invalid root.")
 
-    if not isinstance(mode, str):
-        raise ValueError("Invalid runtime mode.")
+    if not isinstance(core_config_file_path, str):
+        raise ValueError("Invalid core config file path.")
 
-    client=ClientLayout(root=Path(cwd))
-    client.runtime.mode = RuntimeMode(mode)
+    if not isinstance(services_config_file_path, str):
+        raise ValueError("Invalid services config file path.")
 
-    layout = ServerLayout(
-        root=Path(root),
-        client=client,
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    # construct compatible values from raw cli input
+
+    from typing import Any
+
+    from ..config.loader import load
+
+    core_data: dict[str, Any] = load(Path(core_config_file_path))
+
+    services_data: dict[str, Any] = load(Path(services_config_file_path))
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    # reconstruct the dataclass payloads
+
+    from ..config.construct import construct
+
+    from ..payload.core import CoreConfig
+    core = construct(CoreConfig, core_data)
+
+    from ..payload.schema import Schema
+    from ..payload.service import ServiceConfig
+    
+    services: dict[str, ServiceConfig[Schema]] = {
+        name: construct(ServiceConfig[Schema], data)
+        for name, data in services_data.items()
+    }
+
+    from ..repository.service import ServiceRepository
+    repository = ServiceRepository(services=services)
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    from .app import App
+    from .config import AppConfig
+
+    config = AppConfig(
+        cwd=cwd,
+        core=core,
+        repository=repository
     )
 
-    gateway = layout.server(ServerName.GATEWAY)
+    app = App.create(config.resolve())
 
-    app = create_app(layout=layout)
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+    
+    from .server import Server, ServerContext
 
-    uvicorn.run(
-        app,
-        host=gateway.host,
-        port=gateway.port,
+    network = app.context.network
+    
+    server = Server(
+        context=ServerContext(
+            app=app.fastapi,
+            host=network.host,
+            port=network.port,
+            tls=core.tls,
+        )
     )
+
+    server.run()
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
     return 0
 

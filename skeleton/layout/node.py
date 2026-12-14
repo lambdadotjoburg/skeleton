@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from ..repository.manifest import PackageManifest
-
 class NodeLayout:
 
     root: Path
@@ -9,11 +7,7 @@ class NodeLayout:
     @property
     def package(self) -> Path:
         return self.root / "package.json"
-
-    @property
-    def manifest(self) -> PackageManifest:
-        return PackageManifest(path=self.package)
-
+    
     @property
     def npm(self) -> str:
 
@@ -30,3 +24,23 @@ class NodeLayout:
             )
 
         return npm
+
+    @property
+    def node(self) -> str:
+
+        import shutil
+
+        node = shutil.which("node")
+
+        if node is None:
+            raise FileNotFoundError(
+                "Node.js was not found:\n"
+                "Install Node.js first!"
+            )
+
+        return node
+
+    @property
+    def node_modules(self) -> Path:
+        return self.root / "node_modules"
+    

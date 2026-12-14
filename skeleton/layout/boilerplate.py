@@ -3,15 +3,14 @@ import dataclasses
 from pathlib import Path
 
 from .app import AppLayout
-from .config import ConfigLayout
+from .vscode import VSCodeLayout
 from .profile import ProfileLayout
-from .config import VSCodeLayout
 
 @dataclasses.dataclass(
     frozen=True,
     kw_only=True,
 )
-class BoilerplateLayout(ConfigLayout):
+class BoilerplateLayout:
 
     root: Path
 
@@ -36,8 +35,6 @@ class BoilerplateLayout(ConfigLayout):
     )
 
     def __post_init__(self) -> None:
-        
-        super().__post_init__()
 
         object.__setattr__(
             self, "PROFILES",
@@ -56,7 +53,12 @@ class BoilerplateLayout(ConfigLayout):
 
         object.__setattr__(
             self, "VSCODE",
-            VSCodeLayout(root = self.root),
+            VSCodeLayout(
+                root = (
+                    self.root
+                    / ".vscode"
+                )
+            ),
         )
 
     @property

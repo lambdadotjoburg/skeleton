@@ -1,29 +1,57 @@
 import re
 
-from typing import Any
+from typing import Any, cast
 
-URL_PREFIX_PATTERN = re.compile(
-    r"[a-z0-9]+(?:[-._~][a-z0-9]+)*(?:/[a-z0-9]+(?:[-._~][a-z0-9]+)*)*"
+from collections.abc import Mapping
+
+from ...cmd.types import Validator
+
+URL_PATTERN = re.compile(
+    r"^(?:/|/?[a-z0-9]+(?:[-_.~][a-z0-9]+)*(?:/[a-z0-9]+(?:[-_.~][a-z0-9]+)*)*/?)$"
 )
 
-def url_prefix(value: Any) -> str | None:
+def urls(name: str) -> Validator:
 
-    # The required rule handles missing or non-string values.
-    if not isinstance(value, str) or not value.strip():
+    def validate(values: Mapping[str, Any]) -> str | None:
+
+        value = values.get(name)
+
+        if value is None:
+            return None
+
+        if not isinstance(value, list):
+            return "Expected a list of URL paths!"
+
+        items = cast(list[Any], value)
+
+        validate_url = url("url")
+
+        for item in items:
+
+            error = validate_url({"url": item})
+
+            if error is not None:
+                return error
+
         return None
 
-    if value != value.lower():
-        return "URL prefix must use lowercase characters."
+    return validate
 
-    if URL_PREFIX_PATTERN.fullmatch(value) is None:
-        return (
-            "Invalid URL prefix"
-            "\n"
-            "Use only:"
-            "\n"
-            "lowercase letters, numbers, hyphens, "
-            "underscores, dots, or tildes, "
-            "separated into path segments with '/'"
-        )
+def url(name: str) -> Validator:
 
-    return None
+    def validate(values: Mapping[str, Any]) -> str | None:
+
+        value = values.get(name)
+
+        if value is None:
+            return None
+
+        if not isinstance(value, str):
+            return "Expected a URL path string!"
+
+        if not URL_PATTERN.fullmatch(value):
+            return f"Invalid URL path: {value!r}!"
+
+        return None
+
+    return validate

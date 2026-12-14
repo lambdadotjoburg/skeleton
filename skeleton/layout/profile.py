@@ -1,15 +1,13 @@
 import dataclasses
 
 from pathlib import Path
-from typing import Any
-
-from .config import ConfigLayout
 
 @dataclasses.dataclass(
     frozen=True,
     kw_only=True,
 )
-class ProfileLayout(ConfigLayout):
+class ProfileLayout:
+    
     root: Path
 
     @property
@@ -21,18 +19,16 @@ class ProfileLayout(ConfigLayout):
         return self.root / "frontend"
 
     @property
+    def package(self) -> Path:
+        return self.frontend / "package.json"
+
+    @property
     def webpack(self) -> Path:
         return self.frontend / "webpack.config.js"
 
     @property
     def tsconfig(self) -> Path:
         return self.frontend / "tsconfig.json"
-
-    @property
-    def dependencies(self) -> dict[str, Any]:
-        return self.config.load(
-            "skeleton-dependencies.json"
-        )
 
     @property
     def extension(self) -> str:

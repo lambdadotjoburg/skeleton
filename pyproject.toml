@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skeleton-framework"
-version = "2.0.0"
+version = "3.0.0"
 description = "A full-stack orchestration framework: Python orchestration + FastAPI + WebPack."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,7 +28,9 @@ dependencies = [
 
     "psutil>=6.0,<8.0",
     
-    "uvicorn>=0.34,<1.0",
+    "uvicorn[standard]>=0.34,<1.0",
+    "websockets>=14,<16",
+    
     "fastapi>=0.115,<1.0",
     "httpx>=0.28,<1.0",
     "watchfiles>=1.0,<2.0",
@@ -39,6 +41,11 @@ dev = []
 
 [project.scripts]
 skeleton = "skeleton.main:cli"
+
+[project.urls]
+Homepage = "https://github.com/lambdadotjoburg/skeleton"
+Repository = "https://github.com/lambdadotjoburg/skeleton"
+Issues = "https://github.com/lambdadotjoburg/skeleton/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -51,8 +58,3 @@ skeleton = [
     "boilerplate/**/.*",
     "docs/sections/*/*.md",
 ]
-
-[project.urls]
-Homepage = "https://github.com/lambdadotjoburg/skeleton"
-Repository = "https://github.com/lambdadotjoburg/skeleton"
-Issues = "https://github.com/lambdadotjoburg/skeleton/issues"

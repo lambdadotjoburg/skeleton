@@ -1,0 +1,261 @@
+{
+    "mode": "{{ mode }}",
+
+    "metadata": {
+
+        "date": "{{ date }}",
+
+        "title": "{{ title }}",
+        "name": "{{ name }}",
+        "author": "{{ author }}",
+
+        "description": "{{ description }}",
+
+        "version": "{{ version }}",
+        "license": "{{ license }}"
+    },
+
+    "plugins": {
+
+        "dir": "plugins"
+    },
+
+    "frontend": {
+
+        "profile": "{{ profile }}",
+
+        "dir": "frontend",
+
+        "package": "package.json",
+
+        "tsconfig": "tsconfig.json",
+
+        "webpack": "webpack.config.js",
+
+        "lib": {
+
+            "src": "src",
+            
+            "main": "main",
+            "index": "index",
+
+            "static": "static"
+        },
+
+        "build": {
+            
+            "outdir": "dist",
+            
+            "artifacts": [
+                "dist",
+                "build",
+                "node_modules",
+                "package-lock.json",
+                "*.tsbuildinfo"
+            ]
+        },
+
+        "network": {
+
+            "host": "127.0.0.1",
+            "port": 3000
+        },
+
+        "portal": {
+
+            "browser": "default",
+
+            "open": false
+        }
+    },
+
+    "backend": {
+
+        "venv": ".venv",
+
+        "dir": "backend",
+            
+        "pyproject": "pyproject.toml",
+
+        "lib": {
+
+            "src": "src",
+
+            "main": "main",
+            "app": "app"
+        },
+
+        "build": {
+
+            "outdir": "dist",
+
+            "artifacts": [
+                "build",
+                "dist",
+                "*.egg-info",
+                "**/__pycache__"
+            ]
+        },
+
+        "network": {
+
+            "host": "127.0.0.1",
+            "port": 8000
+        },
+
+        "schema": {
+
+            "http": {
+                "routes": ["/api", "/backend"],
+                "strip": true
+            },
+
+            "ws": {
+                "routes": ["/"],
+                "strip": true
+            }
+        },
+
+        "portal": {
+
+            "browser": "default",
+
+            "open": false,
+            
+            "docs": {
+                "open": true,
+                "url": "docs"
+            }
+        },
+
+        "reload": {
+
+            "enabled": true,
+
+            "directories": [
+                "src"
+            ],
+            
+            "extensions": [
+                ".py",
+                ".json"
+            ]
+        }
+    },
+
+    "gateway": {
+
+        "tls": {
+            "ssl_certfile": "./certificates/localhost/localhost-cert.pem",
+            "ssl_keyfile": "./certificates/localhost/localhost-key.pem"
+        },
+
+        "network": {
+
+            "host": "127.0.0.1",
+            "port": 80
+        },
+
+        "settings": {
+
+            "http": {
+
+                "max_redirects": 20,
+                "follow_redirects": false,
+
+                "timeout": {
+
+                    "connect": 5.0,
+                    "read": 15.0,
+                    "write": 15.0,
+                    "pool": 5.0
+                },
+
+                "connection": {
+                    "idle_timeout": 300.0,
+                    "burst": 40,
+                    "max_concurrent": 20,
+                    "requests_per_second": 20
+                },
+
+                "limits": {
+                    "max_connections": 100,
+                    "keepalive_expiry": 5.0,
+                    "max_keepalive_connections": 20
+                },
+
+                "security": {},
+
+                "cors": {
+
+                    "max_age": 600,
+
+                    "allow_credentials": true,
+                    "allow_private_network": false,
+
+                    "allow_origins": [],
+
+                    "allow_methods": [
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE",
+                        "HEAD",
+                        "OPTIONS"
+                    ],
+
+                    "allow_headers": ["*"],
+                    "expose_headers": []
+                }
+            },
+
+            "ws": {
+
+                "timeout": {
+
+                    "open_timeout": 10.0,
+                    "close_timeout": 10.0
+                },
+
+                "ping": {
+
+                    "ping_interval": 20.0,
+                    "ping_timeout": 20.0
+                },
+
+                "connection": {
+
+                    "idle_timeout": 300.0,
+                    "burst": 10,
+                    "max_connections": 1000,
+                    "max_connections_per_client": 20,
+                    "connections_per_second": 5
+                },
+
+                "limits": {
+                    
+                    "max_queue": 16,
+                    "max_size": 1048576,
+                    "write_limit": 32768
+                },
+
+                "security": {}
+            }
+        },
+
+        "portal": {
+
+            "browser": "default",
+
+            "open": true,
+
+            "docs": {
+                "enabled": true,
+                "open": false,
+                "interface": "docs",
+                "url": "docs"
+            }
+        }
+    }
+}

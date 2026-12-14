@@ -20,8 +20,8 @@ from ..implementations.init import init as execute_init
         "verbose",
 
         "backend",
-        "frontend"
-        "plugins"
+        "frontend",
+        "plugins",
     ],
 )
 def init(

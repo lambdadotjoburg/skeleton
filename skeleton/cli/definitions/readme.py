@@ -22,7 +22,7 @@ from ..implementations.readme import readme as execute_readme
             "write": "*",
             "section": list(
                 context.FRAMEWORK
-                .DOCUMENTATION.sections
+                .README.sections
             ),
         },
 

@@ -5,8 +5,7 @@ from fastapi import FastAPI
 
 {{ app }} = FastAPI(
     # name="Backend API Docs",
-    root_path="/api", # template var!
-    # root_path="/{{ api }}",
+    # root_path="/api",
     title="{{ title }}",
     description="{{ description }}",
     version="{{ version }}",
@@ -52,3 +51,37 @@ from fastapi.responses import HTMLResponse
 def html():
     html = "<h1>FastAPI!</h1>"
     return HTMLResponse(content=html)
+
+#%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+# websocket echo example!
+from fastapi import WebSocket
+from fastapi import WebSocketDisconnect
+@{{ app }}.websocket(ROUTES["ws"]["route"])
+async def echo(websocket: WebSocket):
+
+    await websocket.accept()
+
+    try:
+
+        while True:
+
+            message = await websocket.receive_text()
+
+            await websocket.send_text(
+                f"Echo: {message}"
+            )
+
+    except WebSocketDisconnect as exc:
+            
+        print(
+            f"WebSocket disconnected: "
+            f"code={exc.code}"
+        )
+
+    finally:
+    
+        # release app-owned resources!
+        pass
+
+#%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#

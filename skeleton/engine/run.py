@@ -1,41 +1,30 @@
-import asyncio
+from typing import Any, Callable, Coroutine
 
-import sys
+# callbacks:
+type Callback = Callable[..., None]
+type Operation = Coroutine[Any, Any, int]
+type ErrorHandler = Callable[[Exception], int]
 
-from .launch import launch
+def run(
+    operation: Coroutine[Any, Any, int],
+    *,
+    on_interrupt: Callback | None = None,
+    on_error: ErrorHandler | None = None,
+) -> int:
 
-from ..layout.engine import EngineLayout
+        import asyncio
+    
+        try:            
+            return asyncio.run(operation)
+    
+        except KeyboardInterrupt:
 
-def run(*, engine: EngineLayout) -> int:
+            if on_interrupt is not None:
+                on_interrupt()
+            return 130
+    
+        except (OSError, ValueError, KeyError) as error:
 
-    print(
-        "\n"
-        "\t Runtime Mode: "
-        f"{engine.client.mode}"
-        "\n"
-    )
-
-    try:
-        # Orchestrate services...
-        return asyncio.run(launch(engine=engine))
-
-    except KeyboardInterrupt:
-
-        print(
-            "\n"
-            "Skeleton orchestrator interrupted!"
-            "\n"
-            "shutdown complete!",
-            flush=True,
-        )
-
-        return 130
-
-    except (OSError, ValueError, KeyError) as error:
-
-        print(
-            f"Orchestration failed: {error}",
-            file=sys.stderr,
-        )
-
-        return 1
+            if on_error is not None:
+                return on_error(error)
+            raise

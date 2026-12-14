@@ -1,0 +1,14 @@
+{
+    "build": {
+        
+        "outdir": "dist",
+
+        "artifacts": [
+            "demo",
+            "dist",
+            "build",
+            "*.egg-info",
+            "**/__pycache__"
+        ]
+    }
+}

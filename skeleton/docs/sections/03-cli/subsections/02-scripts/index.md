@@ -24,7 +24,7 @@ skeleton --script watch:packages
 skeleton --script clean:packages
 ```
 
-Skeleton delegates execution to npm, invoking
+Skeleton delegates execution to `npm`, invoking
 the requested script from the client's project context.
 
 This allows clients to extend Skeleton's command-line
@@ -33,7 +33,7 @@ without requiring changes to the framework's internals.
 **Built-in operations remain independent.**
 
 Commands such as `--start`, `--dist`, and `--preview`
-are managed by Skeleton and do not depend on npm script.
+are managed by skeleton and do not depend on `npm` script.
 
 Client projects can therefore customize `package.json` scripts
-without changing the behaviour of Skeleton's built-in commands.
+without changing the behaviour of skeleton's built-in commands.

@@ -2,24 +2,22 @@ import dataclasses
 
 from pathlib import Path
 
-from typing import Any, Literal
-
-from .config import ConfigLayout
 from .backend import BackendLayout
 from .frontend import FrontendLayout
 
 from ..runtime.mode import RuntimeMode
-from ..runtime.config import RuntimeConfig
+from ..config.skeleton import Skeleton
 
 @dataclasses.dataclass(
     frozen=True,
-    kw_only=True
+    kw_only=True,
 )
-class ClientLayout(ConfigLayout):
-    
-    root: Path
+class ClientLayout:
 
-    _runtime: RuntimeConfig | None = dataclasses.field(
+    root: Path
+    profiles: Path
+
+    _skeleton: Skeleton | None = dataclasses.field(
         default=None,
         init=False,
         repr=False,
@@ -41,65 +39,45 @@ class ClientLayout(ConfigLayout):
     )
 
     @property
-    def fastapi(self) -> dict[str, Any]:
-        return self.config.load("skeleton-fastapi.json")
+    def skeleton(self) -> Skeleton:
 
-    @property
-    def metadata(self) -> dict[str, Any]:
-        return self.config.load("skeleton-metadata.json")
+        if self._skeleton is None:
 
-    @property
-    def portal(self) -> dict[str, Any]:
-        return self.config.load("skeleton-portal.json")
+            object.__setattr__(
+                self, "_skeleton",
+                Skeleton(root=self.root)
+            )
 
-    @property
-    def project(self) -> dict[str, Any]:
-        return self.config.load("skeleton-project.json")
-
-    @property
-    def proxy(self) -> dict[str, Any]:
-        return self.config.load("skeleton-proxy.json")
-    
-    @property
-    def schemas(self) -> dict[str, Any]:
-        return self.config.load("skeleton-schemas.json")
-
-    @property
-    def servers(self) -> dict[str, Any]:
-        return self.config.load("skeleton-servers.json")
-
-    @property
-    def dependencies(self) -> dict[str, Any]:
-        return self.config.load("skeleton-dependencies.json")
+        assert self._skeleton is not None
+        return self._skeleton
 
     @property
     def plugins(self) -> Path:
-        return self.root / self.project.get("plugins", "plugins")
 
-    @property
-    def runtime(self) -> RuntimeConfig:
-
-        if self._runtime is None:
-            object.__setattr__(
-                self,
-                "_runtime",
-                RuntimeConfig(
-                    config=self.config.load(
-                        "skeleton-runtime.json"
-                    )
-                ),
+        if self.skeleton.config.plugins is None:
+            raise ValueError(
+                "Plugins are not configured"
             )
 
-        assert self._runtime is not None
-        return self._runtime
+        return (
+            self.root /
+            self.skeleton.config.plugins.dir
+        )
 
     @property
     def mode(self) -> RuntimeMode:
-        return self.runtime.mode
+
+        return RuntimeMode(
+            self.skeleton.config.mode
+        )
 
     @property
-    def profile(self) -> str:
-        return self.metadata["profile"]
+    def profile(self) -> str | None:
+        
+        if self.skeleton.config.frontend is None:
+            return None
+        
+        return self.frontend.profile(self.profiles)
 
     @property
     def gitignore(self) -> Path:
@@ -111,47 +89,59 @@ class ClientLayout(ConfigLayout):
 
     @property
     def license(self) -> Path:
-        return self.root / "LICENSE.md"
+        return self.root / "LICENSE"
 
     @property
     def frontend(self) -> FrontendLayout:
+
+        if self.skeleton.config.frontend is None:
+            raise ValueError(
+                "Frontend service is not configured!"
+            )
+
         if self._frontend is None:
             object.__setattr__(
                 self, "_frontend",
-                FrontendLayout(client=self)
+                FrontendLayout(
+                    root = (
+                        self.root /
+                        self.skeleton.config.frontend.dir
+                    ),
+                    project = self.skeleton.config.frontend,
+                )
             )
+
         assert self._frontend is not None
         return self._frontend
 
     @property
     def backend(self) -> BackendLayout:
+
+        if self.skeleton.config.backend is None:
+            raise ValueError(
+                "Backend service is not configured!"
+            )
+
         if self._backend is None:
             object.__setattr__(
                 self, "_backend",
-                BackendLayout(client=self)
+                BackendLayout(
+                    root = (
+                        self.root /
+                        self.skeleton.config.backend.dir
+                    ),
+                    project = self.skeleton.config.backend,
+                ),
             )
+
         assert self._backend is not None
         return self._backend
 
     @property
     def vscode(self) -> Path:
-        return self.root / ".vscode" / "settings.json"
-
-    def artifacts(
-        self,
-        resource: Literal["frontend", "backend"] | None = None
-    ) -> list[Path]:
-
-        if resource == "frontend":
-            return self.frontend.artifacts
-
-        if resource == "backend":
-            return self.backend.artifacts
-
-        if resource is None:
-            return [
-                *self.frontend.artifacts,
-                *self.backend.artifacts,
-            ]
-
-        raise ValueError(f"Unknown resource: {resource!r}")
+        return (
+            self.root
+            / ".vscode"
+            / "settings.json"
+        )
+    

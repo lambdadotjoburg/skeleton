@@ -1,7 +1,11 @@
-from ..cmd.command import Command, Values
+from __future__ import annotations
+
+from ..cmd.types import Values
+from ..cmd.types import ContextT
+from ..cmd.types import DefinitionT
 
 def custom_script_parser(
-    definition: Command.Definition,
+    definition: DefinitionT[ContextT],
     tokens: list[str],
 ) -> Values:
 

@@ -17,6 +17,9 @@
             "route": "/html",
             "summary": "Demo HTML",
             "tags": ["HTML"]
+        },
+        "ws": {
+            "route": "/echo"
         }
     }
 }

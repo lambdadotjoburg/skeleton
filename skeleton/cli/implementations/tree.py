@@ -4,21 +4,25 @@ from pathlib import Path
 
 from ...context.context import CLIContext
 
+from typing import Any, Iterable, cast
+
 def patterns(value: Any) -> list[str]:
-    
+
     if value is None:
         return []
-    
+
     if isinstance(value, str):
         return [value]
-    
+
     if isinstance(value, (list, tuple)):
+        items = cast(Iterable[object], value)
+
         return [
             str(pattern)
-            for pattern in value
+            for pattern in items
             if str(pattern).strip()
         ]
-    
+
     return []
 
 def tree(
@@ -32,7 +36,7 @@ def tree(
 
     # lazily defined function!
     def matches(
-        spec: PathSpec,
+        spec: PathSpec[Any],
         path: Path,
         *,
         directory: bool = False,
@@ -124,8 +128,10 @@ def tree(
     # Display
     print(root.name or str(root))
 
-    directories = 0
-    files = 0
+    counts: dict[str, int] = {
+        "directories": 0,
+        "files": 0,
+    }
 
     def traverse(
         directory: Path,
@@ -134,7 +140,7 @@ def tree(
         depth: int,
     ) -> None:
 
-        nonlocal directories, files
+        # nonlocal directories, files
 
         if max_depth is not None and depth >= max_depth:
             return
@@ -232,7 +238,7 @@ def tree(
 
             for path, _ in visible:
 
-                files += 1
+                counts["files"] += 1
 
                 print(
                     f"{prefix}├── "
@@ -253,7 +259,7 @@ def tree(
             print(f"{prefix}{connector}{path.name}")
 
             if is_directory:
-                directories += 1
+                counts["directories"] += 1
 
                 # Do not follow symlinked directories.
                 if path.is_symlink():
@@ -266,7 +272,7 @@ def tree(
                     depth + 1,
                 )
             else:
-                files += 1
+                counts["files"] += 1
 
     traverse(
         root,
@@ -275,11 +281,13 @@ def tree(
         0,
     )
 
+    dirs_count = counts["directories"]
+    files_count = counts["files"]
     print(
-        f"\n{directories} director"
-        f"{'y' if directories == 1 else 'ies'}, "
-        f"{files} file"
-        f"{'s' if files != 1 else ''}"
+        f"\n{dirs_count} director"
+        f"{'y' if dirs_count == 1 else 'ies'}, "
+        f"{files_count} file"
+        f"{'s' if files_count != 1 else ''}"
     )
 
     return 0

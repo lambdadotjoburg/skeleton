@@ -7,8 +7,20 @@ from ...context.context import CLIContext
 
 from ...decorators.command import command
 
-from ..implementations.quickstart import quickstart as execute_quickstart
+from ..implementations.quickstart import (
+    quickstart as execute_quickstart
+)
 
+from ._config.metadata import metadata
+
+# skeleton --quickstart \ 
+#   --verbose
+#   --profile solid \
+#   metadata \
+#        --title "Skeleton Project" \
+#        --name "skeleton-project" \
+#        --version 1.2.3 \
+#        --description "Skeleton + FastAPI + SolidJS + Webpack!"
 @command(
 
     roles=[Role.CLIENT],
@@ -25,18 +37,24 @@ from ..implementations.quickstart import quickstart as execute_quickstart
         flags=[
             "dry",
             "verbose",
+
+            "no-frontend",
+            "no-backend",
+            "no-plugins",
         ],
 
         arguments={
+
             "profile": sorted(
                 context.FRAMEWORK
                 .BOILERPLATE.profiles
             ),
         },
 
-        defaults={
-            "profile": "vanilla",
-        },
+        scopes={
+
+            "metadata": metadata(),
+        }
     ),
 )
 def quickstart(

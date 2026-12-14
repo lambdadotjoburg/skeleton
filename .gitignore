@@ -31,3 +31,5 @@ build/
 # misc
 .DS_Store
 .vscode
+
+.certificates

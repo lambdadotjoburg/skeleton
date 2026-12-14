@@ -31,8 +31,11 @@ from ..implementations.bump import bump as execute_bump
         "dry",
         "verbose",
         "sync",
+
         "backend",
         "frontend",
+        "skeleton",
+        
         "force",
     ],
 
@@ -41,10 +44,9 @@ from ..implementations.bump import bump as execute_bump
         "minor": False,
         "patch": False,
 
-        # "dry": False,
-        # "verbose": False,
         "backend": False,
         "frontend": False,
+        "skeleton": False,
     },
 )
 def bump_command(

@@ -26,7 +26,7 @@ class CLIContext:
     CLIENT: ClientLayout | None
     FRAMEWORK: FrameworkLayout
 
-    _registry: CommandRegistry | None = dataclasses.field(
+    _registry: CommandRegistry[CLIContext] | None = dataclasses.field(
         default=None,
         init=False,
         repr=False,
@@ -53,8 +53,16 @@ class CLIContext:
         )
 
     @property
-    def REGISTRY(self) -> CommandRegistry:
-        return self._registry
+    def REGISTRY(self) -> CommandRegistry[CLIContext]:
+
+        registry = self._registry
+
+        if registry is None:
+            raise RuntimeError(
+                "Command registry has not been initialized!"
+            )
+
+        return registry
     
     @property
     def mode(self) -> Mode:

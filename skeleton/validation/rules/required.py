@@ -1,8 +1,24 @@
 from typing import Any
 
-def required(value: Any) -> str | None:
+from collections.abc import Mapping
 
-    if not isinstance(value, str) or not value.strip():
-        return "Value is required."
+from ...cmd.types import Validator
 
-    return None
+def required(name: str) -> Validator:
+
+    def validate(values: Mapping[str, Any]) -> str | None:
+
+        if name not in values:
+            return f"'{name}' is required!"
+
+        value = values[name]
+
+        if value is None:
+            return f"'{name}' is required!"
+
+        if isinstance(value, str) and not value.strip():
+            return f"'{name}' is required!"
+
+        return None
+
+    return validate

@@ -1,86 +1,82 @@
-import asyncio
+import sys
 
 from pathlib import Path
 
-from watchfiles import awatch
+from collections.abc import Callable
+from collections.abc import Awaitable
 
-from .stop import stop_process
-from .start import start_backend
-from .readiness import wait_for_backend
+from watchfiles import Change
+from watchfiles import awatch # type: ignore[reportUnknownVariableType]
 
-from ..layout.engine import EngineLayout
+from ..runtime.process import Process
 
-async def watch_backend(
+async def watch(
     *,
-    engine: EngineLayout,
-    processes: dict[str, asyncio.subprocess.Process],
+    name: str,
+    process: Process,
+    directories: tuple[Path, ...],
+    ready: Callable[[], Awaitable[None]],
+    watch_filter: Callable[[Change, str], bool],
+    validate: Callable[[], None] | None = None,
 ) -> None:
 
-    reload = engine.reload
+    if not directories:
+        raise ValueError(
+            f"{name}"
+            " has no watch dirs configured."
+        )
 
-    try:
+    missing = [
+        directory
+        for directory in directories
+        if not directory.is_dir()
+    ]
 
-        if not reload.enabled:
-            await processes["backend"].wait()
-            return
-
-        directories = [
-            engine.client.backend.root / directory
-            for directory in reload.directories
-        ]
-
-        if not directories:
-            raise ValueError(
-                "Backend reload is enabled, "
-                "but no watch directories are configured."
+    if missing:
+        raise NotADirectoryError(
+            f"{name} watch directories not found:\n"
+            + "\n".join(
+                f"  - {directory}"
+                for directory in missing
             )
+        )
 
-        missing = [
-            directory
-            for directory in directories
-            if not directory.is_dir()
-        ]
+    async for changes in awatch(
+        *directories,
+        watch_filter=watch_filter,
+        debounce=300,
+        step=50,
+    ):
+        print(
+            f"\n{name} changes detected."
+            " Attempting restart ...\n",
+            flush=True,
+        )
 
-        if missing:
-            raise NotADirectoryError(
-                "Backend watch directories not found:\n"
-                + "\n".join(
-                    f"  - {directory}"
-                    for directory in missing
+        for _, path in changes:
+            print(f"  {path}", flush=True)
+
+        if validate is not None:
+
+            try:
+                validate()
+
+            except ValueError as error:
+
+                print(
+                    f"\n{name} reload postponed:"
+                    f"\n{error}\n",
+                    file=sys.stderr,
+                    flush=True,
                 )
-            )
 
-        extensions = {
-            extension.lower()
-            for extension in reload.extensions
-        }
+                continue
 
-        async for changes in awatch(
-            *directories,
-            watch_filter=lambda change, path: (
-                Path(path).suffix.lower() in extensions
-            ),
-            debounce=300,
-            step=50,
-        ):
+        print(
+            f"\nRestarting {name} ...",
+            flush=True,
+        )
 
-            print(
-                "\nBackend changes detected. Restarting ...\n",
-                flush=True,
-            )
+        await process.restart()
 
-            for _, path in changes:
-                print(f"  {path}", flush=True)
-
-            await stop_process(processes["backend"])
-
-            processes["backend"] = await start_backend(engine)
-
-            await wait_for_backend(
-                processes["backend"],
-                engine,
-            )
-
-    finally:
-        # The coordinator owns final process cleanup.
-        pass
+        await ready()

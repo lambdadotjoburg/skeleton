@@ -4,7 +4,7 @@ from skeleton.context.context import CLIContext
 from skeleton.decorators.command import command
 
 def custom_client_parser(
-    definition: Command.Definition,
+    definition: Command.Definition[CLIContext],
     tokens: list[str],
 ) -> Values:
 

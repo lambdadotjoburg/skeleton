@@ -23,8 +23,10 @@ def cli(root: Path | None = None) -> int:
     client = None
     framework = FrameworkLayout(root=root)
 
+    profiles = framework.BOILERPLATE.PROFILES
+
     if not framework_dev:
-        client = ClientLayout(root=cwd)
+        client = ClientLayout(root=cwd, profiles=profiles)
 
     from .bootstrap.venv import in_virtual_environment
     
@@ -75,20 +77,24 @@ def cli(root: Path | None = None) -> int:
         )
 
     # when operating as client!
-    if client and client.config.exists("skeleton-project.json"):
+    if client:
 
-        if client.plugins.is_dir():
+        config = client.skeleton.config
 
-            # Discover client plugins,
-            for module in loader(
-                directory=client.plugins,
-                root=client.root,
-                filter=decorated("command"),
-            ):
-                registry.discover(
-                    module,
-                    attribute=COMMAND_ATTRIBUTE
-                )
+        if config.plugins is not None:
+
+            if client.plugins.is_dir():
+
+                # Discover client plugins,
+                for module in loader(
+                    root=client.root,
+                    directory=client.plugins,
+                    filter=decorated("command"),
+                ):
+                    registry.discover(
+                        module,
+                        attribute=COMMAND_ATTRIBUTE
+                    )
 
     return registry.invoke(
         args=sys.argv[1:],

@@ -1,11 +1,7 @@
 from typing import Any
 
-from ...decorators.roles import roles
-
-from ...context.roles import Role
 from ...context.context import CLIContext
 
-@roles(Role.CLIENT)
 def script(
     *,
     values: dict[str, Any],
@@ -19,35 +15,36 @@ def script(
 
     action = values["script"]
 
-    # 1. Resolve package.json
-    manifest = layout.frontend.manifest
+    frontend = layout.frontend
 
-    # 2. Read and validate the requested script
-    scripts = manifest.scripts
+    # 1. Read package.json
+    from ...config.loader import load
+
+    package = load(frontend.package)
+
+    # 2. Resolve and validate scripts
+    scripts = package.get("scripts", {})
 
     if action not in scripts:
         raise ValueError(
             "\n"
             f"Script {action!r} is not defined!"
             "\n"
-            f"{manifest.path}."
+            f"{frontend.package}."
         )
 
-    # 3. derive manifest root dir
-    cwd=manifest.path.parent
-
-    # 4. Execute using npm run <action>
+    # 3. Execute npm run <action>
     from ...environment.runner import run
 
-    command = [
-        layout.frontend.npm,
+    command: list[str] = [
+        frontend.npm,
         "run",
         action,
     ]
 
     return run(
         command,
-        cwd=cwd,
+        cwd=frontend.root,
         verbose=True,
         check=False,
     )

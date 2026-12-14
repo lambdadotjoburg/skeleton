@@ -1,185 +1,109 @@
 import dataclasses
 
-from uuid import uuid4
+from typing import Self
 
-from fastapi import (FastAPI, Request)
+from fastapi import FastAPI
 
-from fastapi.responses import JSONResponse
+from .context import AppContext
 
-from fastapi.middleware.cors import CORSMiddleware
+from .create import (
+    create_lifespan,
+    create_application,
+    create_proxy,
+    configure_middleware,
+    register_system_routes,
+    register_proxy_routes,
+    register_websocket_routes
+)
 
-from contextlib import asynccontextmanager
+@dataclasses.dataclass(
+    frozen=True,
+    kw_only=True,
+)
+class App:
 
-from ..layout.server import ServerLayout
+    context: AppContext
 
-# TODO:
-# Register WebSocket routes.
+    app: FastAPI | None = None
 
-def create_app(*, layout: ServerLayout) -> FastAPI:
+    @property
+    def fastapi(self) -> FastAPI:
 
-    from .router import ProxyRouter
-        
-    from .client import ProxyClient
-
-    from .reverseproxy import ReverseProxy
-
-    from .lifespan import HTTPAsyncClientManager
-
-    http = HTTPAsyncClientManager(settings=layout.proxy.settings)
-
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        await http.startup()
-        try:
-            yield
-        finally:
-            await http.shutdown()
-
-    # ------------------------------------------------
-    # Documentation configuration.
-    # ------------------------------------------------
-
-    from ..runtime.server import ServerName
-
-    docs = layout.portal.service(ServerName.GATEWAY).docs
-
-    docs_url = None
-    redoc_url = None
-    openapi_url = None
-
-    if docs and docs.enabled:
-
-        url = "/" + docs.url.strip("/")
-
-        openapi_url = f"{url}/openapi.json"
-
-        if docs.interface == "docs":
-            docs_url = url
-
-        elif docs.interface == "redoc":
-            redoc_url = url
-
-        else:
-            raise ValueError(
-                f"Unsupported documentation interface: "
-                f"{docs.interface!r}"
+        if self.app is None:
+            raise RuntimeError(
+                "App has not "
+                "been assembled!"
             )
 
-    # ------------------------------------------------
-    # FastAPI application.
-    # ------------------------------------------------
+        return self.app
 
-    app = FastAPI(
+    @classmethod
+    def create(cls, context: AppContext) -> Self:
+
+        from .ws.lifespan import WSAsyncClientManager
+        from .http.lifespan import HTTPAsyncClientManager
+
+        from .admission.http import HTTPAdmissionController
+        from .admission.ws import WSAdmissionController
+
+        ws_client = WSAsyncClientManager(
+            settings=context.settings.ws
+        )
         
-        lifespan=lifespan,
-        title="Skeleton Server",
-        description="Reverse Proxy Gateway Server",
-
-        docs_url=docs_url,
-        redoc_url=redoc_url,
-        openapi_url=openapi_url,
-
-        # version="0.0.1",
-        swagger_ui_parameters={
-            "docExpansion": "none",
-            "displayRequestDuration": True,
-            "defaultModelsExpandDepth": -1,
-        },
-    )
-
-    # ------------------------------------------------
-    # Middleware.
-    # ------------------------------------------------
-
-    app.add_middleware(
-        CORSMiddleware,
-        **dataclasses.asdict(
-            layout.proxy.cors
+        http_client = HTTPAsyncClientManager(
+            settings=context.settings.http
         )
-    )
-
-    # ------------------------------------------------
-    # Proxy components.
-    # ------------------------------------------------
-
-    router = ProxyRouter(layout=layout)
-
-    client = ProxyClient(http)
-
-    reverseproxy = ReverseProxy(
-        router=router,
-        client=client,
-    )
-
-    # ------------------------------------------------
-    # HTTP routes.
-    # ------------------------------------------------
-
-    devtools_uuid = str(uuid4())
-
-    @app.get(
-        "/.well-known/appspecific/com.chrome.devtools.json",
-        tags=["devtools"],
-        summary=(
-            "Chrome devtools automatic workspace request"
-        ),
-        description=(
-            "Used by chrome devtools to "
-            "map files loaded in browser to "
-            "local project!"
-        )
-    )
-    async def chrome_devtools():
-        return JSONResponse(
-            {
-                "workspace": {
-                    "root": str(layout.client.root),
-                    "uuid": devtools_uuid,
-                },
-            }
+    
+        http_admission = HTTPAdmissionController(
+            settings=context.settings.http.connection
         )
 
-    @app.get(
-        "/ping",
-        tags=["ping"],
-        summary=(
-            "ping check endpoint!"
-        ),
-        description=(
-            "Used by skeleton engine/orchestrator "
-            "to ensure readiness upon gateway launch!"
-        ),
-    )
-    async def ping():
-        return {"status": "ok"}
-
-    # @app.api_route(
-    #     "/{path:path}",
-    #     methods=layout.proxy.methods,
-    #     # include_in_schema=False, # NOT unique!
-    # )
-
-    async def http_gateway(request: Request):
-
-        return await reverseproxy.handle_http_request(
-            request=request
+        ws_admission = WSAdmissionController(
+            settings=context.settings.ws.connection
         )
 
-    for method in layout.proxy.methods:
-
-        app.add_api_route(
-            "/{path:path}",
-            http_gateway,
-            methods=[method],
-            name=f"http_gateway_{method.lower()}",
-            tags=["Skeleton Gateway Server"],
-            summary=(
-                f"Gateway {method} API endpoint!"
-            ),
-            description=(
-                f"Forward the incoming {method} request "
-                "to the approppriate upstream service."
-            ),
+        lifespan = create_lifespan(
+            http_client,
+            ws_client,
+            http_admission,
+            ws_admission,
         )
 
-    return app
+        application = create_application(
+            context=context,
+            lifespan=lifespan,
+        )
+
+        reverseproxy = create_proxy(
+            context=context,
+            http_client=http_client,
+            ws_client=ws_client,
+            http_admission=http_admission,
+            ws_admission=ws_admission,
+        )
+
+        configure_middleware(
+            application,
+            context,
+        )
+
+        register_system_routes(
+            application,
+            context,
+        )
+
+        register_proxy_routes(
+            application,
+            context,
+            reverseproxy,
+        )
+
+        register_websocket_routes(
+            application,
+            reverseproxy,
+        )
+
+        return cls(
+            app=application,
+            context=context,
+        )

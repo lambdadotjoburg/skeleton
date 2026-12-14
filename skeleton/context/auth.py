@@ -15,12 +15,19 @@ class Authorization:
         self.context = context
         self.predicates = predicates
 
-    def permits(self, command: Command) -> bool:
+    def permits(self, command: Command[CLIContext]) -> bool:
 
-        if not command.roles:
+        definition = command.definition
+
+        if definition is None:
+            raise RuntimeError(
+                "Command definition has not been resolved."
+            )
+
+        if not definition.roles:
             return True
 
-        for role in command.roles:
+        for role in definition.roles:
 
             predicate = self.predicates.get(role)
 
@@ -29,7 +36,7 @@ class Authorization:
 
         return False
 
-    def authorize(self, command: Command) -> None:
+    def authorize(self, command: Command[CLIContext]) -> None:
 
         if not self.permits(command):
             raise PermissionError(

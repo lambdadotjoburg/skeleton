@@ -2,6 +2,7 @@ from typing import Any
 
 from ...context.roles import Role
 from ...context.context import CLIContext
+
 from ...decorators.command import command
 
 from ..implementations.vscode import vscode as execute_vscode
@@ -19,7 +20,7 @@ from ..implementations.vscode import vscode as execute_vscode
     arguments={
         # eventually, these feature args
         # should be dynamically obtained!
-        "feature": ["mypy", "markdown",],
+        "feature": ["pylance", "markdown",],
     }
 )
 def vscode(

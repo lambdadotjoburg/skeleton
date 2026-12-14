@@ -3,6 +3,9 @@ node_modules/
 coverage/
 *.tsbuildinfo
 
+# server artifacts
+.skeleton
+
 # python environments
 .venv/
 venv/

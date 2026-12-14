@@ -18,7 +18,7 @@ def require(root: Path, *, dev: bool = False) -> set[str]:
             project.get("optional-dependencies", {}).get("dev", [])
         )
 
-    required = set()
+    required: set[str] = set()
 
     for dependency in dependencies:
 
@@ -39,7 +39,7 @@ def dependencies(root: Path, *, dev: bool = False) -> list[str]:
 
     from importlib.metadata import PackageNotFoundError
 
-    missing = []
+    missing: list[str] = []
 
     for dependency in sorted(require(root, dev=dev)):
         

@@ -1,8 +1,13 @@
 import keyword
 
-from typing import Any
+from typing import Any, Mapping
 
-def identifier(value: Any) -> str | None:
+def identifier(values: Mapping[str, Any]) -> str | None:
+
+    value = values.get("app")
+
+    if value is None:
+        return None
 
     if not isinstance(value, str):
         return "Expected a Python identifier string."

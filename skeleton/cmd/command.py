@@ -1,71 +1,126 @@
+from __future__ import annotations
+
 import dataclasses
 
-from typing import Any, Generic
+from typing import Any, Generic, TypeVar
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
-from .types import ParserProtocol
+from .types import Value
+from .types import Values
 
-from .types import Arguments, Values
+from .types import Validators
+from .types import Arguments
 
-from .types import ContextT
+from .types import ScopeParserProtocol
+from .types import DefinitionParserProtocol
+
+ScopeContextT = TypeVar("ScopeContextT")
+CommandContextT = TypeVar("CommandContextT")
+DefinitionContextT = TypeVar("DefinitionContextT")
 
 @dataclasses.dataclass(
     kw_only=True,
     frozen=True,
 )
-class Command(Generic[ContextT]):
-
-    parser: ParserProtocol | None = None
+class Command(Generic[CommandContextT]):
 
     @dataclasses.dataclass(
         kw_only=True,
         frozen=True,
     )
-    class Definition:
+    class Definition(Generic[DefinitionContextT]):
+
+        @dataclasses.dataclass(
+            kw_only=True,
+            frozen=True,
+        )
+        class Scope(Generic[ScopeContextT]):
+
+            description: str = ""
+
+            factory: Callable[
+                [ScopeContextT],
+                Command.Definition.Scope[ScopeContextT],
+            ] | None = None
+
+            parser: ScopeParserProtocol[ScopeContextT] | None = None
+
+            flags: list[str] = dataclasses.field(
+                default_factory=list[str]
+            )
+
+            arguments: dict[str, Arguments] = dataclasses.field(
+                default_factory=dict[str, Arguments]
+            )
+
+            scopes: dict[
+                str,
+                Command.Definition.Scope[ScopeContextT]
+            ] = dataclasses.field(default_factory=lambda: {})
+
+            # TODO:
+            # use Defaults type alias here, with wildcard "*"
+            defaults: dict[str, Value] = dataclasses.field(
+                default_factory=dict[str, Value]
+            )
+
+            validators: dict[str, Validators] = dataclasses.field(
+                default_factory=dict[str, Validators]
+            )
 
         name: str
 
         description: str = ""
 
-        flags: list[str] = dataclasses.field(default_factory=list)
+        parser: DefinitionParserProtocol[DefinitionContextT] | None = None
+            
+        # TODO:
+        # introduce wildcard "*" for any allowed roles!
+        roles: list[str] = dataclasses.field(
+            default_factory=list[str]
+        )
 
-        arguments: dict[str, Arguments] = dataclasses.field(default_factory=dict)
+        flags: list[str] = dataclasses.field(
+            default_factory=list[str]
+        )
 
-        defaults: dict[str, str | bool | list[str] | None] = dataclasses.field(default_factory=dict)
+        arguments: dict[str, Arguments] = dataclasses.field(
+            default_factory=dict[str, Arguments]
+        )
 
-    # factory: Callable[..., Definition] | None = None
-    factory: Callable[[ContextT], Definition] | None = None
+        scopes: dict[
+            str,
+            Command.Definition.Scope[DefinitionContextT]
+        ] = dataclasses.field(default_factory=lambda: {})
 
-    definition: Definition | None = None
-    
-    roles: list[str] = dataclasses.field(default_factory=list)
+        # TODO:
+        # introduce Defaults type alias here, with wildcard "*"
+        defaults: dict[str, Value] = dataclasses.field(
+            default_factory=dict[str, Value]
+        )
+
+        validators: dict[str, Validators] = dataclasses.field(
+            default_factory=dict[str, Validators]
+        )
 
     action: Callable[..., int]
 
-    def __post_init__(self) -> None:
+    definition: Command.Definition[
+        CommandContextT
+    ] | None = None
 
-        if self.factory is None and self.definition is None:
-            raise ValueError(
-                "A command requires a definition or factory."
-            )
-
-        declared = getattr(self.action, "roles", [])
-
-        merged = list(
-            dict.fromkeys(
-                [*self.roles, *declared]
-            )
-        )
-
-        object.__setattr__(self, "roles", merged)
+    factory: Callable[
+        [CommandContextT],
+        Command.Definition[CommandContextT]
+    ] | None = None
 
     @property
     def name(self) -> str:
 
         if self.definition is None:
             raise RuntimeError(
-                "Command definition has not been resolved."
+                "Command definition not resolved!"
             )
 
         return self.definition.name
@@ -80,30 +135,92 @@ class Command(Generic[ContextT]):
 
     def resolve(
         self,
-        context: ContextT
-    ) -> Definition:
+        context: CommandContextT,
+    ) -> Command.Definition[CommandContextT]:
 
-        if self.definition is None:
-
-            if self.factory is None:
-                raise RuntimeError(
-                    "Command has no definition factory."
-                )
-
-            definition = self.factory(context)
-
-            object.__setattr__(
-                self,
-                "definition",
-                definition,
+        if (
+            self.definition is None
+            and self.factory is None
+        ):
+            raise RuntimeError(
+                "Command has no definition factory!"
             )
 
-        return self.definition
+        definition = self.definition
+        factory = self.factory
+
+        if definition is None:
+
+            if factory is None:
+                raise RuntimeError(
+                    "Command has no definition factory!"
+                )
+            
+            definition = factory(context)
+
+        definition = dataclasses.replace(
+            definition,
+            scopes=self._resolve_scopes(
+                scopes=definition.scopes,
+                context=context,
+            ),
+        )
+
+        object.__setattr__(
+            self,
+            "definition",
+            definition,
+        )
+
+        return definition
+
+    def _resolve_scopes(
+        self,
+        scopes: Mapping[
+            str,
+            Command.Definition.Scope[CommandContextT]
+        ],
+        context: CommandContextT,
+    ) -> dict[
+        str,
+        Command.Definition.Scope[CommandContextT]
+    ]:
+
+        resolved: dict[
+            str,
+            Command.Definition.Scope[CommandContextT]
+        ] = {}
+
+        for key, declared in scopes.items():
+
+            scope = declared
+
+            if declared.factory is not None:
+                scope = declared.factory(context)
+
+            nested = self._resolve_scopes(
+                scopes=scope.scopes,
+                context=context,
+            )
+
+            scope = dataclasses.replace(
+                scope,
+                description=(
+                    declared.description
+                    or scope.description
+                ),
+                factory=None,
+                scopes=nested,
+            )
+
+            resolved[key] = scope
+
+        return resolved
 
     def execute(
         self, *,
         values: Values,
-        context: ContextT
+        context: CommandContextT
     ) -> int:
 
         return self.action(
@@ -113,39 +230,100 @@ class Command(Generic[ContextT]):
 
     def usage(
         self,
-        definition: Definition | None = None
+        definition: Command.Definition[CommandContextT] | None = None,
     ) -> str:
 
         if definition is None:
+
             if self.definition is None:
                 raise RuntimeError(
-                    "Command definition has not been resolved."
+                    "Command definition not resolved!"
                 )
 
             definition = self.definition
 
-        parts = [f"skeleton --{self.name}"]
+        def arguments(
+            declared: dict[str, Arguments],
+            defaults: dict[str, Value],
+            flags: list[str],
+        ) -> str:
 
-        for name, allowed in definition.arguments.items():
+            parts: list[str] = []
 
-            if allowed == "*":
-                argument = f"--{name.upper()} VALUE"
+            for name, allowed in declared.items():
 
-            elif allowed == ["*"]:
-                argument = f"--{name.upper()} VALUE..."
+                if allowed == "*":
+                    argument = f"--{name.upper()} VALUE"
 
-            else:
-                options = " | ".join(allowed)
-                argument = f"--{name.upper()} ({options})"
+                elif allowed == ["*"]:
+                    argument = f"--{name.upper()} VALUE..."
 
-            if name in definition.defaults:
-                argument = f"[{argument}]"
+                else:
+                    options = " | ".join(allowed)
+                    argument = f"--{name.upper()} ({options})"
 
-            parts.append(f"{argument}")
+                if name in defaults:
+                    argument = f"[{argument}]"
 
-        parts.extend(
-            f"[--{flag}]"
-            for flag in definition.flags
+                parts.append(argument)
+
+            for flag in flags:
+
+                parts.append(
+                    f"[--{flag}]"
+                )
+
+            return " ".join(parts)
+
+        lines: list[str] = []
+
+        # Root command usage.
+        root = f"skeleton --{definition.name}"
+
+        root_arguments = arguments(
+            declared=definition.arguments,
+            defaults=definition.defaults,
+            flags=definition.flags,
         )
 
-        return " ".join(parts)
+        if root_arguments:
+            root += f" {root_arguments}"
+
+        lines.append(root)
+
+        # Recursively display scopes.
+        def scopes(
+            declared: dict[str, Command.Definition.Scope[CommandContextT]],
+            depth: int = 1,
+        ) -> None:
+
+            for name, scope in declared.items():
+
+                parts = [name]
+
+                options = arguments(
+                    declared=scope.arguments,
+                    defaults=scope.defaults,
+                    flags=scope.flags,
+                )
+
+                if options:
+                    parts.append(options)
+
+                indentation = "  " * depth
+
+                lines.append(
+                    indentation + " ".join(parts)
+                )
+
+                if scope.scopes:
+                    scopes(
+                        declared=scope.scopes,
+                        depth=depth + 1,
+                    )
+
+        scopes(
+            declared=definition.scopes,
+        )
+
+        return "\n".join(lines)

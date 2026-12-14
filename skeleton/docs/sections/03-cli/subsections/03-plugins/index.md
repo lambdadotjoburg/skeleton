@@ -5,8 +5,27 @@ Skeleton supports client-defined CLI commands via plugins.
 Plugins are Python modules placed inside
 the client's configured plugin directory.
 
-The default directory is `plugins/`, as specified by
-the `plugins` entry in `config/skeleton-project.json`.
+The default directory is `plugins/`
+
+The `plugins` directory can be configured:
+
+```bash
+skeleton --config plugins --dir "./plugins"
+```
+
+The resulting config in `skeleton.json`:
+
+```json
+{
+    ...
+
+    "plugins": {
+        "dir": "./plugins"
+    }
+
+    ...
+}
+```
 
 ### Creating a command
 
@@ -19,7 +38,6 @@ from skeleton.context.context import CLIContext
 from skeleton.decorators.command import command
 
 @command(
-    name="custom-client-command",
     factory=lambda context: Command.Definition(
         name="custom-client-command",
         description="Custom command using client context!",

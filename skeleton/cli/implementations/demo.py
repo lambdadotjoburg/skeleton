@@ -1,8 +1,7 @@
 from typing import Any
+
 from pathlib import Path
 
-from ...decorators.roles import roles
-from ...context.roles import Role
 from ...context.context import CLIContext
 
 def get_target(
@@ -92,7 +91,6 @@ def prepare_target(
 
     return True
 
-@roles(Role.FRAMEWORK)
 def demo(
     *,
     values: dict[str, Any],
@@ -104,9 +102,7 @@ def demo(
 
     framework = context.FRAMEWORK
 
-    wheel = get_distribution(
-        outdir=framework.outdir,
-    )
+    wheel = get_distribution(outdir=framework.outdir)
 
     if wheel is None:
         return 1

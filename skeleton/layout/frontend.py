@@ -1,97 +1,131 @@
-from __future__ import annotations
-
 import dataclasses
 
 from pathlib import Path
 
-from typing import Any, override
-from typing import TYPE_CHECKING
+from typing import override
+
+from .service import ServiceLayout
+from .project import ProjectLayout
 
 from .node import NodeLayout
+from .webpack import WebpackLayout
 
-if TYPE_CHECKING:
-    from .client import ClientLayout
+from ..payload.lib import FrontendLib
+from ..payload.portal import FrontendPortal
+from ..payload.frontend import FrontendConfig
+
+from ..runtime.process import Process
+from ..runtime.service import Service
+from ..runtime.mode import RuntimeMode
 
 @dataclasses.dataclass(
     frozen=True,
     kw_only=True,
 )
-class FrontendLayout(NodeLayout):
+class FrontendLayout(
+    NodeLayout,
+    ProjectLayout[FrontendConfig],
+    ServiceLayout[FrontendConfig],
+):
+    @property
+    def name(self) -> Service:
+        return Service.FRONTEND
 
-    client: ClientLayout
-
+    def profile(self, profiles: Path) -> str:
+        return self.project.discover(self.root, profiles)
+    
     @property
     @override
-    def root(self) -> Path:
-        return self.client.root / self.dir
-
-    # type trick!
-    @root.setter
-    def root(self, _: Path) -> None:
-        pass
+    def lib(self) -> FrontendLib:
+        return self.project.lib
 
     @property
-    def project(self) -> dict[str, Any]:
-        return self.client.project["frontend"]
-
-    @property
-    def dir(self) -> str:
-        return self.project["dir"]
-
-    @property
-    def webpack(self) -> Path:
-        return self.root / self.project["webpack"]
-
-    @property
-    def lib(self) -> dict[str, str]:
-        return self.project["lib"]
-
-    @property
-    def build(self) -> dict[str, Any]:
-        return self.project["build"]
-
-    @property
-    def config(self) -> dict[str, str]:
-        return self.project["config"]
-
-    # lib info:
-
-    @property
-    def src(self) -> Path:
-        return self.root / self.lib["src"]
+    def webpack(self) -> WebpackLayout:
+        return WebpackLayout(frontend=self)
 
     def main(self, extension: str) -> Path:
-        return self.src / f"{self.lib['main']}.{extension.lstrip('.')}"
+        return self.src / f"{self.lib.main}.{extension.lstrip('.')}"
 
     @property
     def index(self) -> Path:
-        return self.src / f"{self.lib['index']}.html"
+        return self.src / f"{self.lib.index}.html"
 
     @property
     def static(self) -> Path:
-        return self.src / self.lib["static"]
-
-    # build info:
-
-    @property
-    def outdir(self) -> Path:
-        return self.root / self.build["outdir"]
-
-    @property
-    def artifacts(self) -> list[Path]:
-        return [
-            path
-            for pattern in self.build["artifacts"]
-            for path in self.root.glob(pattern)
-        ]
-
-    # config info:
+        return self.src / self.lib.static
 
     @property
     def tsconfig(self) -> Path:
-        return self.root / self.config["tsconfig"]
+        return self.root / self.project.tsconfig
 
     @property
     @override
     def package(self) -> Path:
-        return self.root / self.config["package"]
+        return self.root / self.project.package
+
+    @property
+    def portal(self) -> FrontendPortal:
+        return self.project.portal
+
+    @property
+    def tcp(self) -> str:        
+        return f"tcp://{self.host}:{self.port}"
+
+    def command(
+        self, *,
+        mode: RuntimeMode,
+    ) -> Process.Command:
+
+        command: list[str]
+
+        if mode == RuntimeMode.DEV:
+
+            # check webpack availablibity!
+            if not self.webpack.runtime.is_file():
+                raise FileNotFoundError(
+                    "Webpack config not found: "
+                    f"{self.webpack.runtime}"
+                )
+    
+            cli = self.webpack.cli
+        
+            if not cli.is_file():
+                raise FileNotFoundError(
+                    "Webpack CLI not found: "
+                    f"{cli}"
+                )
+    
+            command = [
+                self.node,
+                str(cli),
+                "serve",
+                "--config", str(self.webpack.runtime),
+                "--env", f"config={str(self.webpack.config)}",
+            ]
+    
+            # for key, value in engine.client.runtime.env.items():
+            #     command.extend(["--env", f"{key}={value}"])
+    
+        elif mode == RuntimeMode.PREVIEW:
+    
+            command = [
+                self.npm,
+                "exec",
+                "--",
+                "serve",
+                "-s",
+                str(self.outdir),
+                "-l", self.tcp,
+            ]
+    
+        else:
+            raise ValueError(
+                f"Unsupported frontend runtime mode: {mode}"
+            )
+
+        return Process.Command(
+            name=self.name,
+            cwd=self.root,
+            command=command,
+        )
+        

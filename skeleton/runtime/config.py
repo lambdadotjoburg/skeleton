@@ -1,60 +1,84 @@
-from typing import Any
+import sys
 
-from .mode import RuntimeMode
+import dataclasses
 
+from typing import Self
+
+from pathlib import Path
+
+from ..runtime.mode import RuntimeMode
+
+from ..runtime.overrides import RuntimeOverrides
+
+from ..repository.project import ProjectRepository
+
+@dataclasses.dataclass(
+    frozen=True,
+    kw_only=True,
+)
 class RuntimeConfig:
 
-    RESERVED_WEBPACK_ENV = {
-        "root",
-        "mode",
-        "host",
-        "port",
-    }
+    profile: str | None
 
-    def __init__(self, config: dict[str, Any]):
-        self.config = config
-        self._mode: RuntimeMode | None = None
+    cwd: Path
+    
+    root: Path
 
-    @property
-    def mode(self) -> RuntimeMode:
+    mode: RuntimeMode
 
-        if self._mode is not None:
-            return self._mode
+    repository: ProjectRepository
 
-        return RuntimeMode(self.config["mode"])
-
-    @mode.setter
-    def mode(self, value: RuntimeMode) -> None:
-        self._mode = value
+    venv_python: Path = dataclasses.field(
+        default_factory=lambda: Path(
+            sys.executable
+        )
+    )
 
     @property
-    def webpack(self) -> dict[str, Any]:
+    def skeleton(self) -> Path:
+        return self.cwd / ".skeleton"
 
-        webpack = self.config.get("webpack", {})
+    @property
+    def core(self) -> Path:
+        return (
+            self.skeleton /
+            "core.config.json"
+        )
 
-        if not isinstance(webpack, dict):
-            raise TypeError(
-                "Runtime configuration "
-                "'webpack' "
-                "must be an object."
-            )
+    @property
+    def services(self) -> Path:
+        return (
+            self.skeleton /
+            "services.config.json"
+        )
 
-        env = webpack.get("env", {})
-        if not isinstance(env, dict):
-            raise TypeError(
-                "Runtime configuration "
-                "'webpack.env' "
-                "must be an object."
-            )
+    # Canonical Runtime Configuration Object!
+    def resolve(self, overrides: RuntimeOverrides) -> Self:
 
-        reserved = self.RESERVED_WEBPACK_ENV.intersection(env)
+        repository = dataclasses.replace(
 
-        if reserved:
-            keys = ", ".join(sorted(reserved))
-            raise ValueError(
-                "Reserved Webpack "
-                "environment variables: "
-                f"{keys}"
-            )
+            self.repository,
 
-        return env
+            gateway=self.repository.gateway.resolve(overrides),
+
+            frontend=(
+                self.repository.frontend.resolve(overrides)
+                if self.repository.frontend is not None
+                else None
+            ),
+
+            backend=(
+                self.repository.backend.resolve(overrides)
+                if self.repository.backend is not None
+                else None
+            ),
+        )
+
+        return dataclasses.replace(
+            self,
+            mode=(
+                overrides.mode
+                or self.mode
+            ),
+            repository=repository,
+        )

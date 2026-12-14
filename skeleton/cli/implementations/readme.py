@@ -13,7 +13,7 @@ def readme(
     write = values.get("write")
     section = values.get("section")
 
-    docs = context.FRAMEWORK.DOCUMENTATION
+    docs = context.FRAMEWORK.README
     
     content = docs.readme(section=section)
 

@@ -1,279 +1,124 @@
-import shutil
+import json
 
-from datetime import datetime
+from typing import Any
+from typing import cast
 
-from typing import Any, TypeAlias
-
-from ...decorators.roles import roles
-from ...context.roles import Role
 from ...context.context import CLIContext
 
-Report: TypeAlias = list[tuple[str, str]]
+def merge(
+    existing: dict[str, Any],
+    configured: dict[str, Any],
+) -> dict[str, Any]:
 
-def display(values: dict[str, Any]) -> None:
+    result = existing.copy()
 
-    print("\nProject configuration:\n")
+    for key, value in configured.items():
 
-    for name, value in values.items():
-        print(f"\t{name}: {value}")
+        current = result.get(key)
 
-def generate(
-    *,
-    values: dict[str, Any],
-    context: CLIContext,
-    dry: bool = False,
-) -> Report | None:
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    boilerplate = context.FRAMEWORK.BOILERPLATE
-
-    profile = boilerplate.profile(
-        values.get("profile", "vanilla")
-    )
-
-    source = boilerplate.config.paths(
-        "skeleton-*.json",
-        exclude="skeleton-metadata.json"
-    )
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    try:
-        profile.config.require("skeleton-dependencies.json")
-
-        source.append(
-            profile.config.path(
-                "skeleton-dependencies.json"
-            )
-        )
-
-        boilerplate.config.require(
-            [
-                "skeleton-fastapi.json",
-                "skeleton-metadata.json",
-                "skeleton-portal.json",
-                "skeleton-project.json",
-                "skeleton-proxy.json",
-                "skeleton-schemas.json",
-                "skeleton-servers.json",
-            ]
-        )
-
-    except FileNotFoundError as error:
-
-        print(error)
-        return None
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    layout = context.CLIENT
-
-    if layout is None:
-        raise RuntimeError("Client layout is unavailable.")
-
-    dest = layout.config.root
-
-    if not dry:
-        dest.mkdir(parents=True, exist_ok=True)
-
-    report: list[tuple[str, str]] = []
-
-    for file in source:
-
-        target = dest / file.name
-
-        if target.exists():
-
-            report.append(("-", target.name))
-
-            continue
-
-        if not dry:
-            shutil.copy2(file, target)
-
-        report.append(("+", target.name))
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    # create template variables!
-
-    variables = {
-        "date": datetime.now().date().isoformat(),
-        "profile": profile.name,
-        "name": values["name"],
-        "title": values["title"],
-        "version": values["version"],
-        "author": values["author"],
-        "description": values["description"],
-        "license": values["license"],
-    }
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    # render template variables!
-
-    from ...template.render import render
-
-    metadata = render(
-        boilerplate.config.path(
-            "skeleton-metadata.json"
-        ).read_text(encoding="utf-8"),
-        variables=variables
-    )
-
-    target = dest / "skeleton-metadata.json"
-
-    if target.exists():
-
-        report.append(("-", target.name))
-
-    else:
-
-        if not dry:
-
-            target.write_text(
-                metadata,
-                encoding="utf-8",
+        if (
+            isinstance(current, dict)
+            and isinstance(value, dict)
+        ):
+            result[key] = merge(
+                cast(dict[str, Any], current),
+                cast(dict[str, Any], value),
             )
 
-        report.append(("+", target.name))
+        else:
+            result[key] = value
 
-    return report
+    return result
 
-def collect(
-    *, 
-    values: dict[str, Any],
-    context: CLIContext
-) -> None:
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-    
-    command = context.REGISTRY.get("config")
-
-    assert command is not None
-
-    arguments = command.definition.arguments
-
-    print(
-        "\n" +
-        "Configure project:" +
-        "\n"
-    )
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    # prompt user for metadata input!
-
-    from ...cmd.prompt import prompt
-
-    for name, value in values.items():
-
-        allowed = arguments.get(name)
-
-        choices = (
-            allowed
-            if isinstance(allowed, list)
-            else None
-        )
-
-        values[name] = prompt(
-            name,
-            str(value),
-            choices=choices,
-        )
-
-@roles(Role.CLIENT)
 def config(
     *,
     values: dict[str, Any],
     context: CLIContext,
 ) -> int:
 
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    command = context.REGISTRY.get("config")
-
-    if command is None:
-        raise RuntimeError("Config command not registered.")
-    
-    verbose = values.pop("verbose", False) is True
     dry = values.pop("dry", False) is True
+    verbose = values.pop("verbose", False) is True
 
-    display(values)
+    client = context.CLIENT
 
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+    if client is None:
+        raise RuntimeError("Client layout unavailable!")
 
-    from ...cmd.confirm import confirm
+    incoming: dict[str, Any]
 
-    if not confirm(
-        message=("Accept default config?")
-    ):
-        collect(
-            values=values,
-            context=context,
+    if not values:
+
+        from ._config.interactive import interactive
+
+        config = context.REGISTRY.get("config")
+        assert config is not None
+
+        definition = config.definition
+        assert definition is not None
+
+        scopes = definition.scopes
+        assert scopes is not None
+
+        metadata = scopes.get("metadata")
+        assert metadata is not None
+
+        frontend = scopes.get("frontend")
+        assert frontend is not None
+
+        arguments = metadata.arguments
+        profiles = frontend.arguments.get("profile")
+        default = frontend.defaults.get("profile")
+
+        assert arguments is not None
+        assert profiles is not None
+
+        current = client.profile
+
+        validators = {
+            name: metadata.validators.get(name, [])
+            for name in arguments
+        }
+
+        incoming = interactive(
+            source=client.skeleton.data,
+            arguments=arguments,
+            profiles=list(profiles),
+            current_profile=current,
+            default_profile=str(default),
+            validators=validators,
         )
 
-    # validate the client's supplied cli input!
+    else:
 
-    from ...validation.validate import validate
-    from ...validation.metadata import METADATA_RULES
+        incoming = values
 
-    errors = validate(
-        values=values,
-        rules=METADATA_RULES,
+    from ...config.partial import partial
+    from ...config.serialize import serialize
+    from ...config.skeleton import SkeletonConfig
+
+    incoming = partial(SkeletonConfig, incoming)
+
+    updated = merge(
+        client.skeleton.data,
+        incoming,
     )
 
-    if errors:
-        for error in errors:
-            print(error)
-        return 1
+    updated = serialize(updated)
 
-    # if errors, handle ...
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-
-    # handle display/verbose/dry/report!
-    
-    if verbose:
-        display(values)
-
-    report = generate(
-        values=values,
-        context=context,
-        dry=dry,
-    )
-
-    if report is None:
-        return 1
-
-    created = [
-        name
-        for status, name in report
-        if status == "+"
-    ]
-
-    if verbose:
-
-        if created:
-
-            heading = (
-                "Config files to create:"
-                if dry
-                else "Config files created:"
-            )
-
-            print(f"\n{heading}\n")
-
-            for name in created:
-                print(f"  + {name}")
-
-        else:
-            print("\nConfiguration already up to date!")
+    output = json.dumps(updated, indent=4)
 
     if dry:
-        print("\nDRY RUN: No config files modified!")
+        print(output)
+        return 0
+
+    path = client.skeleton.SKELETON
+
+    path.write_text(
+        output + "\n",
+        encoding="utf-8",
+    )
+
+    if verbose:
+        print(f"config written: {path}")
 
     return 0
-
-    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#

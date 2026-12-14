@@ -1,11 +1,14 @@
 from typing import Any
 
+from ...runtime.mode import RuntimeMode
+
 from ...context.roles import Role
 from ...context.context import CLIContext
-from ...decorators.command import command
 
-# runtime server/orcherstration mode
-from ...runtime.mode import RuntimeMode
+from ...validation.network import NETWORK_RULES
+
+from ...decorators.command import command
+from ...decorators.command import Command
 
 from ..implementations.start import start as execute_start
 
@@ -24,27 +27,63 @@ from ..implementations.start import start as execute_start
 
         "mode": [
             mode.value
-            for mode in RuntimeMode
+            for mode
+            in RuntimeMode
         ],
-        
-        # maybe allow client to
-        # explicitly override gateway
-        # port + host
 
-        # "port": ["8000"],
-        # "host": ["127.0.0.1"],
+        "ssl-certfile": "*",
+        "ssl-keyfile": "*",
     },
 
     defaults={
-        
         "mode": None,
+        "ssl-certfile": None,
+        "ssl-keyfile": None,
+    },
 
-        # maybe allow client to
-        # explicitly override gateway
-        # port + host
+    scopes={
 
-        # "port": "8000",
-        # "host": "127.0.0.1",
+        "gateway": Command.Definition.Scope(
+            arguments={
+                "port": "*",
+                "host": "*",
+            },
+            defaults={
+                "port": None,
+                "host": None,
+            },
+            validators={
+                **NETWORK_RULES
+            },
+        ),
+
+        "frontend": Command.Definition.Scope(
+            arguments={
+                "port": "*",
+                "host": "*",
+            },
+            defaults={
+                "port": None,
+                "host": None,
+            },
+            validators={
+                **NETWORK_RULES
+            },
+        ),
+
+        "backend": Command.Definition.Scope(
+            arguments={
+                "port": "*",
+                "host": "*",
+            },
+            defaults={
+                "port": None,
+                "host": None,
+            },
+            validators={
+                **NETWORK_RULES
+            },
+        ),
     },
 )
 def start(

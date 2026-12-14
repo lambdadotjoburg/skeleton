@@ -1,38 +1,59 @@
-import webbrowser
+from typing import TypeAlias
 
 from urllib.parse import urljoin
 
-from ..layout.engine import EngineLayout
+from ..runtime.service import Service
 
-def open_portal(*, engine: EngineLayout) -> None:
+from ..payload.url import URL
 
-    portal = engine.server.portal
-    layout = engine.server
+from ..payload.portal import (
+    FrontendPortal,
+    BackendPortal,
+    GatewayPortal
+)
+
+ServicePortal: TypeAlias = (
+    FrontendPortal
+    | BackendPortal
+    | GatewayPortal
+)
+
+def open(
+    *,
+    service: Service,
+    url: URL,
+    portal: ServicePortal,
+) -> None:
 
     destinations: list[str] = []
 
-    from ..runtime.server import ServerName
+    base = f"{url.resolve().rstrip('/')}/"
 
-    for name, service in portal.services.items():
+    if portal.open:
+        destinations.append(base.rstrip("/"))
 
-        server = layout.server(name)
+    if isinstance(portal, (GatewayPortal)):
 
-        base = f"http://{server.host}:{server.port}/"
+        doc = portal.docs
 
-        if service.open:
-            destinations.append(
-                base.rstrip("/")
-            )
+        if doc is not None:
 
-        doc = service.docs
+            if service != Service.GATEWAY or doc.enabled:
 
-        if doc is None:
-            continue
+                if doc.open:
+                    destinations.append(
+                        urljoin(
+                            base,
+                            doc.url.lstrip("/")
+                        )
+                    )
 
-        if name == ServerName.GATEWAY and not doc.enabled:
-            continue
+    elif isinstance(portal, (BackendPortal)):
+    
+        doc = portal.docs
 
-        if doc.open:
+        if doc is not None and doc.open:
+
             destinations.append(
                 urljoin(
                     base,
@@ -43,10 +64,13 @@ def open_portal(*, engine: EngineLayout) -> None:
     if not destinations:
         return
 
-    if portal.browser == "default":
-        browser = webbrowser.get()
-    else:
-        browser = webbrowser.BackgroundBrowser(portal.browser)
+    import webbrowser
 
-    for url in destinations:
-        browser.open(url, new=2)
+    dashboard = (
+        webbrowser.get()
+        if portal.browser == "default"
+        else webbrowser.BackgroundBrowser(portal.browser)
+    )
+
+    for target in destinations:
+        dashboard.open(target, new=2)

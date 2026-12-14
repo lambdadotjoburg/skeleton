@@ -1,8 +1,15 @@
 import json
 
-from typing import Any
+from typing import Any, cast
 
 from ...context.context import CLIContext
+
+def as_settings(value: object) -> dict[str, Any]:
+
+    if not isinstance(value, dict):
+        return {}
+
+    return cast(dict[str, Any], value)
 
 def merge_settings(
     defaults: dict[str, Any],
@@ -13,18 +20,16 @@ def merge_settings(
 
     for key, value in existing.items():
 
-        if (
-            isinstance(value, dict)
-            and isinstance(settings.get(key), dict)
-        ):
+        current = settings.get(key)
+
+        if isinstance(value, dict) and isinstance(current, dict):
 
             settings[key] = merge_settings(
-                settings[key],
-                value,
+                as_settings(cast(object, current)),
+                as_settings(cast(object, value)),
             )
 
         else:
-
             settings[key] = value
 
     return settings
@@ -35,35 +40,31 @@ def vscode(
     context: CLIContext,
 ) -> int:
 
-    # dry = values.get("dry", False) is True
+    dry = values.get("dry", False) is True
     verbose = values.get("verbose", False) is True
 
-    feature = values["feature"]
+    features = values.get("feature", [])
+
+    if isinstance(features, str):
+        features = [features]
+
+    if not features:
+        features = ["pylance", "markdown"]
 
     from ...context.mode import Mode
-    from ...layout.client import ClientLayout
-    from ...layout.framework import FrameworkLayout
 
-    layout: FrameworkLayout | ClientLayout
+    framework = context.FRAMEWORK
 
     if context.mode == Mode.FRAMEWORK:
 
-        layout = context.FRAMEWORK
+        layout = framework
 
-        source = layout.BOILERPLATE.vscode.config.path(
-            "framework/settings.json"
+        source = (
+            framework
+            .BOILERPLATE
+            .VSCODE
+            .settings("framework")
         )
-
-        variables = {
-
-            "venv": layout.venv.relative_to(
-                layout.root
-            ).as_posix(),
-
-            "venv_python": layout.venv_python.relative_to(
-                layout.root
-            ).as_posix(),
-        }
 
         description = "Generating Skeleton's vscode settings ..."
 
@@ -74,49 +75,57 @@ def vscode(
         if layout is None:
             raise RuntimeError("Client layout is unavailable.")
 
-        source = context.FRAMEWORK.BOILERPLATE.vscode.config.path(
-            "app/settings.json"
+        source = (
+            framework
+            .BOILERPLATE
+            .VSCODE
+            .settings("app")
         )
-
-        variables = {
-            
-            "backend": layout.backend.dir,
-
-            "venv": layout.backend.venv.relative_to(
-                layout.backend.root
-            ).as_posix(),
-
-            "venv_python": layout.backend.venv_python.relative_to(
-                layout.backend.root
-            ).as_posix(),
-        }
 
         description = "Generating vscode settings ..."
 
-    from ...template.render import render
+    settings: dict[str, Any] = {}
 
-    templates = json.loads(
-        render(
-            source.read_text(encoding="utf-8"),
-            variables=variables,
+    for feature in features:
+
+        if feature not in source:
+            raise ValueError(
+                f"Unknown vscode feature: {feature!r}"
+            )
+
+        feature_settings = source[feature]
+
+        if not isinstance(feature_settings, dict):
+            raise TypeError(
+                f"Invalid vscode feature settings: {feature!r}"
+            )
+
+        settings.update(
+            cast(dict[str, Any], feature_settings)
         )
-    )
-
-    settings = templates[feature]
 
     destination = layout.vscode
 
-    if destination.exists():
+    if destination.is_file():
 
-        existing = json.loads(
-            destination.read_text(encoding="utf-8")
+        existing = as_settings(
+            json.loads(
+                destination.read_text(encoding="utf-8")
+            )
         )
 
     else:
-
         existing = {}
 
     settings = merge_settings(settings, existing)
+
+    if dry:
+
+        print(description)
+        print(f"Would write settings to: {destination}")
+        print(json.dumps(settings, indent=4))
+
+        return 0
 
     destination.parent.mkdir(
         parents=True,
@@ -129,7 +138,6 @@ def vscode(
     )
 
     if verbose:
-
         print(description)
         print(f"Settings written to: {destination}")
 

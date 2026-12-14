@@ -1,20 +1,18 @@
-import json
-
 from typing import Any
+
+from pathlib import Path
 
 from datetime import datetime
 
-from ...decorators.roles import roles
-
-from ...context.roles import Role
 from ...context.context import CLIContext
 
-@roles(Role.CLIENT)
 def init(
     *,
     values: dict[str, Any],
     context: CLIContext,
 ) -> int:
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
     layout = context.CLIENT
 
@@ -25,134 +23,163 @@ def init(
 
     dry = values.get("dry", False) is True
     verbose = values.get("verbose", False) is True
-    
-    backend = values.get("backend", False) is True
-    frontend = values.get("frontend", False) is True
 
-    if not backend and not frontend:
-        backend = True
-        frontend = True
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
-    try:
-        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+    # resolve services!
 
-        try:
-            layout.config.require(
-                [
-                    "skeleton-dependencies.json",
-                    "skeleton-metadata.json",
-                    "skeleton-project.json",
-                    "skeleton-schemas.json",
-                ]
-            )
-        except FileNotFoundError as error:
-            print(error)
-            return 1
+    from ...layout.frontend import FrontendLayout
+    from ...layout.backend import BackendLayout
+    from ...layout.profile import ProfileLayout
 
-        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+    config = layout.skeleton.config
 
-        # define local variables
+    init_backend = values.get("backend", False) is True
+    init_frontend = values.get("frontend", False) is True
+    init_plugins = values.get("plugins", False) is True
 
-        metadata = layout.config.load("skeleton-metadata.json")
-        schemas = layout.config.load("skeleton-schemas.json")
-        api = schemas["http"]["backend"]["prefix"].strip("/")
-        # ws = schemas["ws"]["backend"]["prefix"].strip("/")
+    requested = any(
+        (
+            init_backend,
+            init_frontend,
+            init_plugins,
+        )
+    )
 
-        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+    # No explicit service selection:
+    # initialize whatever the client has configured.
 
-        # validate profile choice!
+    if not requested:
 
-        from ...validation.rules.choice import choice
-        from ...validation.validate import validate
-        from ...validation.metadata import INIT_RULES
+        init_frontend = config.frontend is not None
+        init_backend = config.backend is not None
+        init_plugins = config.plugins is not None
 
-        profile_rules = {
-            "profile": [
-                *INIT_RULES["profile"],
-                choice(boilerplate.profiles),
-            ],
-        }
+    # Validate explicitly requested services.
 
-        profile_errors = validate(
-            values=metadata,
-            rules=profile_rules,
+    if init_frontend and config.frontend is None:
+        raise ValueError(
+            "Frontend service is not configured!"
         )
 
-        if profile_errors:
-            for e in profile_errors:
-                print(e)
-            return 1
+    if init_backend and config.backend is None:
+        raise ValueError(
+            "Backend service is not configured!"
+        )
 
-        profile = boilerplate.profile(metadata["profile"])
+    if init_plugins and config.plugins is None:
+        raise ValueError(
+            "Plugins are not configured!"
+        )
+
+    # Resolve configured layouts.
+
+    frontend: FrontendLayout | None = (
+        layout.frontend
+        if init_frontend
+        else None
+    )
+
+    backend: BackendLayout | None = (
+        layout.backend
+        if init_backend
+        else None
+    )
+
+    plugins: Path | None = (
+        layout.plugins
+        if init_plugins
+        else None
+    )
+
+    # Resolve frontend profile.
+
+    profile: ProfileLayout | None = (
+        boilerplate.profile(
+            frontend.profile(layout.profiles)
+        ) if frontend is not None else None
+    )
+
+    index: str | None = None
+    package: str | None = None
+
+    main: str | None = None
+    pyproject: str | None = None
+
+    #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
+    try:
+        metadata = config.metadata
 
         #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
-        from ...template.normalize import snake
+        from dataclasses import asdict
 
-        variables = {
+        from ...utils.normalize import (
+            kebab_case_to_snake_case
+            as snake
+        )
 
-            **metadata,
+        variables: dict[str, Any] = {
 
-            "_normalized_name": snake(metadata["name"]),
+            **asdict(metadata),
 
-            "frontend": layout.frontend.dir,
-            "backend": layout.backend.dir,
-
-            "api": api,
-
-            "app": layout.backend.app,
-            
-            "venv": layout.backend
-                .venv.relative_to(
-                    layout.backend.root
-                ).as_posix(),
-
-            "venv_python": layout.backend
-                .venv_python.relative_to(
-                    layout.backend.root
-                ).as_posix(),
+            "_normalized_name": snake(metadata.name),
 
             "year": str(datetime.now().year),
         }
 
-        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+        if frontend is not None:
+
+            assert profile is not None
+
+            variables.update(
+                {
+                    "profile": profile.name,
+
+                    "frontend": frontend.dir,
+                }
+            )
+
+        if backend is not None:
+
+            variables.update(
+                {
+                    "backend": backend.dir,
+                                
+                    "app": backend.app,
+                    
+                    "venv": backend
+                        .venv.relative_to(
+                            backend.root
+                        ).as_posix(),
         
+                    "venv_python": backend
+                        .venv_python.relative_to(
+                            backend.root
+                        ).as_posix(),
+                }
+            )
+
+        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
+
         # validate the client's config value!
 
+        from ._init.validate import (
+            validate_init as validate
+        )
+
         errors = validate(
-            values=variables,
-            rules=INIT_RULES,
+            values=asdict(config),
+            frontend=frontend is not None,
+            backend=backend is not None,
+            plugins=plugins is not None,
         )
 
         if errors:
-            for e in errors:
-                print(e)
-            return 1
+            for error in errors:
+                print(error)
 
-        #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
-        
-        # validate dependencies!
-
-        from ...validation.catalog import DEPENDENCY_RULES
-
-        dependencies = layout.dependencies
-
-        dependency_rules = {}
-
-        if frontend:
-            dependency_rules["frontend"] = DEPENDENCY_RULES["frontend"]
-
-        if backend:
-            dependency_rules["backend"] = DEPENDENCY_RULES["backend"]
-
-        errors = validate(
-            values=dependencies,
-            rules=dependency_rules,
-        )
-
-        if errors:
-            for e in errors:
-                print(e)
             return 1
 
         #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
@@ -173,7 +200,9 @@ def init(
             variables=variables
         )
 
-        if frontend:
+        if frontend is not None:
+
+            assert profile is not None
     
             # client/frontend/src/index.html
             index = render(
@@ -182,24 +211,14 @@ def init(
                 variables=variables,
             )
 
-            from ...repository.reconcile import reconcile
-
-            manifest = boilerplate.app.manifest("frontend")
-
-            updated = reconcile(
-                existing=manifest.dependencies,
-                configured=dependencies.get("frontend", {}),
-                remove=False,
-            )
-
-            manifest.update(updated)
-
             package = render(
-                manifest.dumps(),
+                profile.package.read_text(
+                    encoding="utf-8"
+                ),
                 variables=variables,
             )
 
-        if backend:
+        if backend is not None:
 
             # client/backend/src/main.py
             main = render(
@@ -208,24 +227,13 @@ def init(
                 variables=variables
             )
 
-            from ...repository.reconcile import reconcile
-
-            manifest = boilerplate.app.manifest("backend")
-
-            updated = reconcile(
-                existing=manifest.dependencies,
-                configured=dependencies.get("backend", {}),
-                remove=False,
-            )
-
-            manifest.update(updated)
-
-            # client/backend/pyproject.toml
             pyproject = render(
-                manifest.dumps(),
+                boilerplate.app.pyproject.read_text(
+                    encoding="utf-8"
+                ),
                 variables=variables,
             )
-
+            
         #%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%*%#
 
         # construct project plan!
@@ -242,39 +250,44 @@ def init(
             )
         ]
 
-        folders=[
+        folders: list[Asset] = []
 
-            Asset(
-                source=boilerplate.PLUGINS,
-                destination=layout.plugins
+        if plugins is not None:
+
+            folders.append(
+                Asset(
+                    source=boilerplate.PLUGINS,
+                    destination=plugins,
+                )
             )
-        ]
 
-        if backend:
+        if backend is not None:
 
             folders.extend(
                 [
                     Asset(
                         source=boilerplate.app.backend,
-                        destination=layout.backend.root,
+                        destination=backend.root,
                     ),
                 ]
             )
 
-        if frontend:
+        if frontend is not None:
+
+            assert profile is not None
 
             folders.extend(
                 [
                     # Frontend
                     Asset(
                         source=boilerplate.app.frontend,
-                        destination=layout.frontend.root,
+                        destination=frontend.root,
                     ),
             
                     # Profile
                     Asset(
                         source=profile.frontend,
-                        destination=layout.frontend.root,
+                        destination=frontend.root,
                     ),
                 ]
             )
@@ -294,39 +307,41 @@ def init(
             ),
         ]
 
-        if frontend:
+        if frontend is not None:
+
+            assert profile is not None
 
             templates.extend(
                 [
                     # frontend templates/assets
                     Template(
                         source=boilerplate.app.index, # ignore source
-                        destination=layout.frontend.index,
+                        destination=frontend.index,
                         content=index,
                     ),
         
                     Template(
-                        source=boilerplate.app.package, # ignore source
-                        destination=layout.frontend.package,
+                        source=profile.package, # ignore source
+                        destination=frontend.package,
                         content=package,
                     ),
                 ]
             )
 
-        if backend:
+        if backend is not None:
 
             templates.extend(
                 [
                     # backend templates/assets
                     Template(
                         source=boilerplate.app.main, # ignore source
-                        destination=layout.backend.main,
+                        destination=backend.main,
                         content=main,
                     ),
         
                     Template(
                         source=boilerplate.app.pyproject, # ignore source
-                        destination=layout.backend.pyproject,
+                        destination=backend.pyproject,
                         content=pyproject,
                     ),
                 ]
@@ -350,10 +365,10 @@ def init(
         # create the client's actual project!
         generate(plan, verbose=verbose, dry=dry)
 
-        if backend:
+        if backend is not None:
             
             # create backend .venv!
-            environment = layout.backend.venv
+            environment = backend.venv
             
             if not environment.exists():
 
@@ -370,8 +385,8 @@ def init(
                     create_venv(target=environment)
 
                     result = upgrade(
-                        python=layout.backend.venv_python,
-                        cwd=layout.backend.root,
+                        python=backend.venv_python,
+                        cwd=backend.root,
                         verbose=verbose,
                     )
 

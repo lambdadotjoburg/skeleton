@@ -2,6 +2,7 @@ from typing import Any
 
 from ...context.roles import Role
 from ...context.context import CLIContext
+
 from ...decorators.command import command
 
 from ..implementations.purge import purge as execute_purge

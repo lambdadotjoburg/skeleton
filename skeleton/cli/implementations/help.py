@@ -1,18 +1,18 @@
 from typing import Any
 
 from ...cmd.command import Command
-
 from ...context.context import CLIContext
 
 def available(
-    command: Command,
-    context: CLIContext
+    command: Command[CLIContext],
+    definition: Command.Definition[CLIContext],
+    context: CLIContext,
 ) -> bool:
 
     authorizer = context.REGISTRY.authorizer
 
     if authorizer is None:
-        return not command.roles
+        return not definition.roles
 
     return authorizer.permits(command)
 
@@ -23,7 +23,7 @@ def help(
 ) -> int:
 
     registry = context.REGISTRY
-    
+
     commands = values.get("commands", [])
 
     print("\nSkeleton\n")
@@ -38,14 +38,18 @@ def help(
                 print(f"Unknown command: --{name}")
                 return 2
 
-            if not available(command, context):
+            definition = command.resolve(context)
+
+            if not available(
+                command,
+                definition,
+                context,
+            ):
                 print(
                     f"Command '--{name}' is not available "
                     f"in {context.mode} mode."
                 )
                 return 2
-
-            definition = command.resolve(context)
 
             print(
                 f"--{command.name}\n"
@@ -62,7 +66,11 @@ def help(
 
         definition = command.resolve(context)
 
-        if available(command, context):
+        if available(
+            command,
+            definition,
+            context,
+        ):
             print(
                 f"\t--{command.name}: "
                 f"{definition.description}"

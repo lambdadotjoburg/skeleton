@@ -5,10 +5,10 @@ Skeleton provides individual commands for managing the application lifecycle.
 ### Configure
 
 ```bash
-skeleton --config --profile <profile>
+skeleton --config frontend --profile <profile>
 ```
 
-Generates project configuration files for the selected frontend profile.
+Generates project config for the selected frontend profile.
 
 ### Initialize
 
@@ -16,7 +16,7 @@ Generates project configuration files for the selected frontend profile.
 skeleton --init
 ```
 
-Creates the application structure from the framework's boilerplate.
+Creates the app structure from the framework's boilerplate.
 
 ### Install
 
@@ -24,7 +24,7 @@ Creates the application structure from the framework's boilerplate.
 skeleton --install
 ```
 
-Installs frontend and backend dependencies.
+Installs frontend & backend dependencies.
 
 ### Start
 
@@ -32,7 +32,7 @@ Installs frontend and backend dependencies.
 skeleton --start
 ```
 
-Starts the configured application services.
+Starts the app services.
 
 ### Common Flags
 

@@ -12,28 +12,29 @@ import webpack from "webpack";
 
 export default async (env = {}) => {
 
-    console.log(env["custom-client-env-var"])
+    if (!env.config) {
+        throw new Error(
+            "Missing Webpack config!"
+        );
+    }
+
+    const config = JSON.parse(
+        fs.readFileSync(
+            path.resolve(
+                env.config
+            ), "utf-8",
+        ),
+    );
 
     const mode = {
         development: "development",
         production: "production",
         preview: "production",
-    }[env.mode ?? "development"]?? "none";
+    }[config.mode] ?? "none";
         
-    const root = path.resolve(env.root ?? process.cwd());
+    const root = path.resolve(config.cwd ?? process.cwd());
 
-    const project = JSON.parse(
-        fs.readFileSync(
-            path.join(
-                root, "config",
-                "skeleton-project.json"
-            ), "utf-8",
-        ),
-    );
-
-    const frontend = path.resolve(
-        root, project.frontend.dir,
-    );
+    const frontend = path.resolve(root, config.dir);
 
     console.log("Starting webpack server ...");
 
@@ -45,14 +46,14 @@ export default async (env = {}) => {
 
         entry: path.resolve(
             frontend,
-            project.frontend.lib.src,
-            project.frontend.lib.main,
+            config.lib.src,
+            config.lib.main,
         ),
 
         output: {
             path: path.resolve(
                 frontend,
-                project.frontend.build.outdir,
+                config.build.outdir,
             ),
             filename: "bundle.js",
             publicPath: "/",
@@ -67,7 +68,7 @@ export default async (env = {}) => {
                     {
                         configFile: path.resolve(
                             frontend,
-                            project.frontend.config.tsconfig,
+                            config.tsconfig,
                         ),
                     }
                 ),
@@ -86,7 +87,7 @@ export default async (env = {}) => {
                         /node_modules/,
                         path.resolve(
                             frontend,
-                            project.frontend.build.outdir
+                            config.build.outdir
                         ),
                     ],
                     use: {
@@ -173,8 +174,8 @@ export default async (env = {}) => {
                 {
                     template: path.resolve(
                         frontend,
-                        project.frontend.lib.src,
-                        `${project.frontend.lib.index}.html`,
+                        config.lib.src,
+                        `${config.lib.index}.html`,
                     ),
                 }
             ),
@@ -185,12 +186,12 @@ export default async (env = {}) => {
                         {
                             from: path.resolve(
                                 frontend,
-                                project.frontend.lib.src,
-                                project.frontend.lib.static,
+                                config.lib.src,
+                                config.lib.static,
                             ),
 
                             // conditionally, copy to dist
-                            to: project.frontend.lib.static,
+                            to: config.lib.static,
                             noErrorOnMissing: true,
                         },
                     ],
@@ -226,15 +227,15 @@ export default async (env = {}) => {
                             
                 directory: path.resolve(
                     frontend,
-                    project.frontend.lib.src,
-                    project.frontend.lib.static,
+                    config.lib.src,
+                    config.lib.static,
                 ),
                 
-                publicPath: `/${project.frontend.lib.static}`,
+                publicPath: `/${config.lib.static}`,
             },
 
-            host: env.host,
-            port: Number(env.port),
+            host: config.network.host,
+            port: Number(config.network.port),
         },
     };
 };

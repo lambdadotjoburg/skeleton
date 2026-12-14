@@ -14,6 +14,70 @@ initializing, installing, running, and building full-stack applications.
 Skeleton supports multiple frontend profiles and manages the development
 environments and tooling required by each application component.
 
+## Technology Ecosystem
+
+Skeleton integrates a collection of technologies to support frontend
+development, application orchestration & backend infrastructure.
+
+### Frontend Profiles
+
+Choose from a range of frontend frameworks to build app interfaces,
+with each profile integrated into skeleton's development & build workflow.
+
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/React.svg" height="64" alt="React">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Solid.js.svg" height="64" alt="SolidJS">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Svelte.svg" height="64" alt="Svelte">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Vue.js.svg" height="64" alt="Vue.js">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
+
+### Frontend Tooling
+
+The frontend toolchain provides the runtime, language, package management,
+and bundling capabilities required to develop & build frontend applications.
+
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/TypeScript.svg" height="64" alt="TypeScript">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Webpack.svg" height="64" alt="Webpack">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Node.js.svg" height="64" alt="Node.js">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/NPM.svg" height="64" alt="NPM">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
+
+### Backend Infrastructure
+
+Python provides the foundation for skeleton's orchestration & backend
+runtime, while FastAPI powers the gateway & (optional) backend service.
+
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/Python.svg" height="64" alt="Python">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/FastAPI.svg" height="64" alt="FastAPI">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
+
 ## Features
 
 - **Python orchestration** for project configuration, initialization, dependency installation and service execution.
@@ -52,12 +116,12 @@ and coordinates communication between the frontend and backend.
 
 ## Default Ports
 
-The default development configuration uses the following ports:
+The default development config uses the following ports:
 
 | Service                     | Address               |
 |-----------------------------|-----------------------|
-| Gateway / reverse proxy     | http://127.0.0.1:8000 |
-| Backend API                 | http://127.0.0.1:8080 |
+| Gateway / reverse proxy     | http://127.0.0.1:80   |
+| Backend API                 | http://127.0.0.1:8000 |
 | Frontend development server | http://127.0.0.1:3000 |
 
 The gateway is the normal entry point for browser access.
@@ -65,7 +129,7 @@ The gateway is the normal entry point for browser access.
 For example, the index API endpoint can be accessed through:
 
 ```text
-http://127.0.0.1:8000/api/
+http://127.0.0.1:80/api/
 ```
 
 The corresponding backend endpoint may be available directly at:
@@ -74,28 +138,57 @@ The corresponding backend endpoint may be available directly at:
 http://127.0.0.1:8080/
 ```
 
-Actual routes depend on the application's server and gateway configuration.
+Actual routes depend on the client's `skeleton.json` server & gateway config.
+
+### HTTP & WebSocket Protocols
+
+The gateway supports both HTTP and WebSocket connections.
+
+HTTP connections use `http://` or `https://` when gateway TLS is configured.
+
+WebSocket connections use `ws://` or `wss://` when gateway TLS is configured.
+
+For example, a backend WebSocket endpoint exposed through the gateway can be accessed using:
+
+`ws://127.0.0.1:80/echo`
+
+With TLS configured:
+
+`wss://127.0.0.1:80/echo`
+
+The gateway forwards both HTTP & WebSocket traffic according to the client's configured routes.
+
+Actual ports & routes depend on the client's `skeleton.json` service & gateway config.
 
 ## Client Project Structure
 
 A client project consists of three main directories:
 
-- `config/` - project and service configuration files.
-- `backend/` - Python application and API.
-- `frontend/` - TypeScript application and static assets.
+- `backend/` - (optional) Python backend API application.
+- `frontend/` - (optional) TypeScript frontend, including static assets.
+- `plugins/` - (optional) skeleton command-line extension point.
 
-The project root also contains its `README.md` and `.gitignore` files.
+These folder names depend on the client's `skeleton.json` config,
+and are created for the first time after project initialization!
 
-Dependency installation creates a backend `.venv/` and frontend `node_modules/` directory.
+The project root also contains `README.md`, `LISENCE` & `.gitignore` files.
 
-The exact structure depends on the selected frontend profile and project configuration.
+Dependency installation creates a backend `.venv/` & frontend `node_modules/` directory.
 
-Optional VS Code settings are generated in `.vscode/`.
+The exact structure depends on the selected frontend profile & project config.
 
-To generate the optional `.vscode` settings for mypy support, run:
+The framework does NOT manager client project dependencies.
+
+The client's backend boilerplate includes `pyproject.toml`
+
+The client's frontend boilerplate includes `package.json`
+
+Optional VSCode settings are generated in `.vscode/`.
+
+To generate the optional `.vscode` settings for pylance support, run:
 
 ```bash
-skeleton --vscode --feature mypy
+skeleton --vscode --feature pylance
 ```
 
 To generate the optional `.vscode` settings for markdown support, run:
@@ -109,7 +202,7 @@ skeleton --vscode --feature markdown
 Skeleton Framework is distributed through [PyPI](https://pypi.org/project/skeleton-framework/)
 and its source code is hosted on [GitHub](https://github.com/lambdadotjoburg/skeleton).
 
-This section covers installing Skeleton, creating a project, and configuring its environment.
+This section covers installing Skeleton, creating a project & configuring its environment.
 
 ## Installation
 
@@ -184,11 +277,13 @@ skeleton --quickstart --profile solid
 
 The frontend profile is optional.
 
-If omitted, Skeleton uses the default Vanilla TypeScript profile:
+If omitted, skeleton cli enters into interactive mode.
 
 ```bash
 skeleton --quickstart
 ```
+
+Follow the terminal output for service config instructions
 
 To run the application:
 
@@ -196,8 +291,7 @@ To run the application:
 skeleton --start
 ```
 
-Follow the terminal output for service startup information
-and open the application at the configured local address.
+Follow the terminal output & open the app at the configured local address.
 
 ## Workflow
 
@@ -206,10 +300,10 @@ Skeleton provides individual commands for managing the application lifecycle.
 ### Configure
 
 ```bash
-skeleton --config --profile <profile>
+skeleton --config frontend --profile <profile>
 ```
 
-Generates project configuration files for the selected frontend profile.
+Generates project config for the selected frontend profile.
 
 ### Initialize
 
@@ -217,7 +311,7 @@ Generates project configuration files for the selected frontend profile.
 skeleton --init
 ```
 
-Creates the application structure from the framework's boilerplate.
+Creates the app structure from the framework's boilerplate.
 
 ### Install
 
@@ -225,7 +319,7 @@ Creates the application structure from the framework's boilerplate.
 skeleton --install
 ```
 
-Installs frontend and backend dependencies.
+Installs frontend & backend dependencies.
 
 ### Start
 
@@ -233,7 +327,7 @@ Installs frontend and backend dependencies.
 skeleton --start
 ```
 
-Starts the configured application services.
+Starts the app services.
 
 ### Common Flags
 
@@ -248,29 +342,116 @@ Flags are command-specific. Use `--help` to inspect their availability.
 
 ## Configuration
 
-Skeleton stores project configuration in the `config/` directory.
-Configuration files use the `skeleton-*.json` naming convention.
+Skeleton uses `skeleton.json` as the authoritative configuration file for a client project.
 
-| File                         | Purpose                                                |
-|------------------------------|--------------------------------------------------------|
-| `skeleton-metadata.json`     | Project metadata and frontend profile.                 |
-| `skeleton-project.json`      | Project directories, paths, and build settings.        |
-| `skeleton-dependencies.json` | Authoritative frontend and backend dependencies.       |
-| `skeleton-servers.json`      | Gateway, frontend, and backend host and port settings. |
-| `skeleton-schemas.json`      | HTTP and WebSocket gateway routing rules.              |
-| `skeleton-fastapi.json`      | Backend reload settings.                               |
-| `skeleton-portal.json`       | Browser launch and API documentation settings.         |
-| `skeleton-webpack.json`      | Frontend Webpack configuration.                        |
+Project config is managed through the `--config` operation,
+which supports both command-line & an interactive prompt workflow.
 
-## Dependencies
+### Incremental Configuration
 
-The `skeleton-dependencies.json` file is the authoritative source for project dependencies.
+Config input can be supplied incrementally, allowing clients to configure
+individual services & scopes without overwriting existing unrelated settings.
 
-Skeleton reconciles dependencies with frontend `package.json` and backend `pyproject.toml` manifests.
+For example, to configure a frontend project:
 
-Changes made directly to those manifests may be overwritten during reconciliation if not reflected in the configuration file.
+```bash
+skeleton --config frontend \
+    --profile vue \
+    --dir frontend
+```
 
-Review this file before changing project dependencies.
+This configures the frontend profile & frontend project directory.
+
+A more deeply nested configuration can be supplied in the same way:
+
+```bash
+skeleton --config --dry --verbose backend \
+    --venv .venv \
+    --dir backend \
+    --host 127.0.0.1 \
+    --port 8080 \
+    schemas http \
+        --routes /api \
+        --strip
+```
+
+The resulting configuration is merged with existing settings.
+
+Unspecified values are preserved,
+while explicitly supplied values
+update corresponding settings.
+
+This means clients can configure a project incrementally:
+
+```bash
+skeleton --config frontend --profile vue
+skeleton --config backend --dir backend
+skeleton --config gateway network --port 8443
+```
+
+Each input updates only the specified section/scope!
+
+### Configuration Scopes
+
+Skeleton uses hierarchical command scopes to organise configuration.
+
+Root-level flags & arguments are available only before entering a scope.
+
+Scope-level flags & arguments are available only within their respective scopes.
+
+Nested scopes change the active parsing context.
+
+For example:
+
+```bash
+skeleton --config \
+    --mode development \
+    frontend \
+        --profile vanilla \
+        --dir frontend \
+        network \
+            --host 127.0.0.1 \
+            --port 3000 \
+        build \
+            --outdir dist
+```
+
+Here:
+
+- `--mode` belongs to the root scope.
+- `--profile` & `--dir` belong to the frontend scope.
+- `--host` & `--port` belong to the frontend network scope.
+- `--outdir` belongs to the frontend build scope.
+
+Values are assigned to the configuration section corresponding to their declaration.
+
+Root-level options cannot accidentally be interpreted as scope-level options & vice versa.
+
+### Interactive Configuration
+
+Running `--config` without explicit configuration values starts the interactive configuration workflow.
+
+```bash
+skeleton --config
+```
+
+Skeleton guides the client through the available configuration scopes & settings.
+
+This is the same workflow used by `--quickstart` when no explicit configuration is supplied.
+
+### Configuration Persistence
+
+Skeleton preserves existing configuration when applying incremental updates.
+
+Only explicitly supplied settings are updated.
+
+Unspecified settings retain their existing values,
+allowing clients to configure their projects without
+repeatedly supplying the complete configuration.
+
+Operational flags such as `--dry` & `--verbose`
+control the operation itself & are not persisted
+as project settings.
 
 # Command Line Interface
 
@@ -358,7 +539,7 @@ skeleton --script watch:packages
 skeleton --script clean:packages
 ```
 
-Skeleton delegates execution to npm, invoking
+Skeleton delegates execution to `npm`, invoking
 the requested script from the client's project context.
 
 This allows clients to extend Skeleton's command-line
@@ -367,10 +548,10 @@ without requiring changes to the framework's internals.
 **Built-in operations remain independent.**
 
 Commands such as `--start`, `--dist`, and `--preview`
-are managed by Skeleton and do not depend on npm script.
+are managed by skeleton and do not depend on `npm` script.
 
 Client projects can therefore customize `package.json` scripts
-without changing the behaviour of Skeleton's built-in commands.
+without changing the behaviour of skeleton's built-in commands.
 
 ## Plugins
 
@@ -379,8 +560,27 @@ Skeleton supports client-defined CLI commands via plugins.
 Plugins are Python modules placed inside
 the client's configured plugin directory.
 
-The default directory is `plugins/`, as specified by
-the `plugins` entry in `config/skeleton-project.json`.
+The default directory is `plugins/`
+
+The `plugins` directory can be configured:
+
+```bash
+skeleton --config plugins --dir "./plugins"
+```
+
+The resulting config in `skeleton.json`:
+
+```json
+{
+    ...
+
+    "plugins": {
+        "dir": "./plugins"
+    }
+
+    ...
+}
+```
 
 ### Creating a command
 
@@ -393,7 +593,6 @@ from skeleton.context.context import CLIContext
 from skeleton.decorators.command import command
 
 @command(
-    name="custom-client-command",
     factory=lambda context: Command.Definition(
         name="custom-client-command",
         description="Custom command using client context!",
@@ -421,24 +620,64 @@ and their commands are registered with the CLI.
 This allows client projects to add custom commands
 without modifying the framework itself.
 
+### Config Utils
+
+Skeleton provides useful CLI operations for inspecting, generating & reproducing project config.
+
+**`--cli` - Generate CLI config**
+
+The `--cli` operation translates client's config into command-line input strings.
+
+It supports `shell` & `token` formats to feed it back into the `--config` operation for reproducibiliy.
+
+```bash
+skeleton --cli --format shell
+skeleton --cli --format token
+```
+
+**`--cli --template` - Generate a config Template**
+
+The `--template` flag generates a complete, editable `skeleton.json` template.
+
+The template includes the available config structure, scopes &
+template variables that a clients app can replace acceptable values:
+
+```bash
+skeleton --cli --template --format json --write skeleton.json
+```
+
+This provides the user with a fully structured json config as a starting point.
+
+**`--layout` - Inspect Project config**
+
+The `--layout` operation displays the client's current `skeleton.json` configuration.
+
+```bash
+skeleton --layout
+```
+
+Unlike the generated template, `--layout` displays only settings actually configured by the client.
+
+It does not include internal framework defaults and does NOT automatically expand missing configurations.
+
 # Lifecycle
 
-Skeleton provides commands for maintaining client projects
-and managing their versions throughout the application lifecycle.
+Skeleton provides commands for maintaining client projects,
+managing their versions throughout the application lifecycle,
+generating a docker build file recipe & setting up TLS.
 
 ## Maintenance
 
-To manage generated project dist, build artifact and outputs, skeleton provides lifecycle commands:
+To manage generated project dist, build artifact & outputs, skeleton provides lifecycle commands:
 
-| Command            | Purpose                                     |
-|--------------------|---------------------------------------------|
-| `skeleton --dist`  | Builds the client distribution.             |
-| `skeleton --purge` | Removes generated build artifacts.          |
+| Command            | Purpose                            |
+|--------------------|------------------------------------|
+| `skeleton --dist`  | Builds the client distribution.    |
+| `skeleton --purge` | Removes generated build artifacts. |
 
 **CAUTION**
 
-`--purge` is destructive & will remove all build artifacts
-as listed in `config/skeleton-project.json`, including `node_modules`.
+`--purge` is destructive & will remove all build artifacts including `node_modules`, if configured!
 
 ## Versioning
 
@@ -490,6 +729,173 @@ skeleton --bump --patch --dry --verbose
 The operation updates the relevant files:
 - the framework's `pyproject.toml` in framework development mode
 - the backend's `pyproject.toml` + `package.json` in a client project.
+
+### Docker Builds
+
+A missing `skeleton.json` file is not (necessarily) required during development.
+
+```bash
+skeleton --config frontend --profile <profile>
+```
+
+In this case, Skeleton can discover a frontend profile
+from the project's frontend app & use default configs
+during development.
+
+#### Generating Dockerfile
+
+To generate a dockerfile build script from an existing skeleton project, run:
+
+```bash
+skeleton --docker
+```
+
+Production builds must be reproducible, thus custom
+client configurations must be managed in `skeleton.json`
+
+This ensures that skeleton can behave deterministically
+& re-generate an identical project structure during deployment.
+
+Consequently, the Docker build workflow consumes the client's `skeleton.json`
+& re-generates the client's skeleton original project from the development config.
+
+**framework defaults may be discovered, but client-specific config must be reproducible**.
+
+#### Deployment Networking
+
+Docker containers must bind services to an externally accessible interface.
+
+Thus,
+    
+    skeleton defaults the generated gateway host:
+    
+        port `0.0.0.0`
+    
+... rather than the development default:
+    
+        port `127.0.0.1`
+
+The deployment host can also be explicitly overridden:
+
+```bash
+skeleton --docker --host 0.0.0.0
+```
+
+Similarly, the gateway port can be overridden:
+
+```bash
+skeleton --docker --port 8443
+```
+
+These options affect the generated deployment config
+without requiring changes to the client's development config.
+
+When TLS is configured, skeleton defaults the gateway port
+to `443` unless an explicit port override is supplied.
+
+## Gateway TLS Configuration
+
+Skeleton's gateway supports HTTPS through TLS certificates supplied by the client.
+
+Skeleton does not generate, issue, or renew SSL/TLS certificates.
+
+Clients are responsible for obtaining and maintaining their own
+certificate & private-key files from a trusted certificate authority,
+using tools such as [OpenSSL](https://www.openssl.org/) or [certbot](https://certbot.eff.org/).
+
+### Configuring TLS
+
+TLS is configured through the gateway's `tls` scope:
+
+```bash
+skeleton --config gateway tls \
+    --ssl-certfile ./certificates/localhost/localhost-cert.pem \
+    --ssl-keyfile ./certificates/localhost/localhost-key.pem
+```
+
+Both the certificate and private-key paths must be supplied.
+
+Relative paths are resolved against the client project root.
+
+The resulting configuration is stored in `skeleton.json`:
+
+```json
+{
+    ...
+
+    "gateway": {
+        
+        ... 
+
+        "tls": {
+            "ssl_certfile": "./certificates/localhost/localhost-cert.pem",
+            "ssl_keyfile": "./certificates/localhost/localhost-key.pem"
+        }
+
+        ...
+    }
+
+    ...
+}
+```
+
+Once configured, skeleton uses these files when starting the gateway with HTTPS.
+
+### Generating TLS Certificates
+
+Certificate generation and renewal are managed independently of skeleton.
+
+For local development, OpenSSL can generate a self-signed certificate and private key.
+
+First, create a directory for the certificates:
+
+```bash
+mkdir -p certificates/localhost
+```
+
+Generate the certificate and private key:
+
+```bash
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -sha256 \
+    -days 365 \
+    -nodes \
+    -keyout ./certificates/localhost/localhost-key.pem \
+    -out ./certificates/localhost/localhost-cert.pem \
+    -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
+This produces:
+
+```text
+certificates/
+└── localhost/
+    ├── localhost-cert.pem
+    └── localhost-key.pem
+```
+
+Self-signed certificates are suitable for local development & testing,
+but are not generally trusted by browsers or external clients.
+
+Skeleton does not manage certbot installation, issuance,
+renewal scheduled chronjobs, or cert+key pair storage.
+
+### Automatic Certificate Reload
+
+Skeleton monitors the configured TLS cert+key pair using `watchfiles`.
+
+When changes are detected, skeleton automatically restarts the gateway
+so that updated certificates can be loaded without requiring the client
+to manually restart the application.
+
+For a successful reload, both the cert+key pairs must be available, valid & compatible.
+
+If certificate renewal fails, or the resulting cert+key pair is invalid/incompatible,
+the gateway cannot successfully apply the renewed TLS configuration & does NOT auto-restart.
+
+A file change alone does not guarantee a successful certificate reload.
+
+This allows clients to use external certificate-renewal tools while skeleton handles gateway restart.
 
 # Development
 
@@ -571,26 +977,53 @@ Do not rebuild or modify the distribution between the TestPyPI and PyPI uploads.
 Skeleton is an experimental framework under active development.
 
 Its goal is to provide a clear, reproducible foundation for full-stack
-application development while keeping configuration, orchestration,
-frontend tooling, and backend services independently manageable.
+application development while keeping project configuration, frontend tooling,
+backend services, and deployment independently manageable.
+
+Skeleton provides a unified configuration interface, service orchestration,
+a reverse-proxy gateway, and project initialization and installation workflows.
 
 ## TODO
 
-### 1. Operational Improvements
+### 1. API Documentation
 
-- [ ] Make skeleton tolerant of absent backend and/or frontend configuration.
-- [ ] Introduce cli syntax `--stack react+node` so client can choose a combo.
-- [ ] Explore combining `--dist` and `--preview` into a single operation.
+- [ ] Evaluate Sphinx for Skeleton's own framework documenting (NOT for client)
 
-### 2. Gateway Server updates
+### 2. Configuration & Project Management
 
-- [ ] Implement WebSocket support in the reverse-proxy gateway.
+- [ ] Reduce unnecessary normalization internally, i.e. apply normalization always at the CLI input boundary.
+- [ ] Extract common service resolution and selection logic from `--init` and `--install` into reusable helper(s).
+- [ ] Client config to be updated throughout project build lifecycle, i.e. reconcile `package.json` and `pyproject.toml` with `skeleton.json`
 
-### 3. Release Validation
+### 3. Docker & Deployment
 
-- [ ] Build and install the framework distribution in a demo project.
+- [ ] Complete the multi-stage Docker build workflow.
+- [ ] Update `--docker` & `--cli` to reproduce the complete client project configuration.
+- [ ] Configure Skeleton's gateway to serve the frontend distribution directly, not from `npx serve`.
+- [ ] Ensure production frontend & backend services consume their respective `dist` outputs instead of `src`.
+
+### 4. Project Refactoring
+
+- [ ] Move server-relevant payloads into server package, separate from engine.
+- [ ] Extract server & cmd packages into their very own isolated python projects.
+- [ ] Independently publish skeleton server and skeleton cmd onto pypi & consume dependencies.
+
+### 5. Gateway & Production Readiness
+
+- [ ] Improve rate limiting, connection limits & denial-of-service mitigation.
+- [ ] Complete WebSocket error handling, disconnect-reason propagation & resource cleanup.
+- [ ] Harden HTTP request handling, including request limits, header validation & timeout enforcement.
+- [ ] Complete WebSocket security, including connection limits, authentication, timeouts & resource management.
+- [ ] Review proxy security, including forwarded-header trust, hop-by-hop headers, and request-smuggling considerations.
+- [ ] Improve availability through graceful shutdown, worker/process management & crash recovery.
+- [ ] Improve operational visibility through logging, health checks & monitoring.
+
+### 6. Publishing & Release
+
+- [ ] Build and install framework distribution in a clean demo project.
 - [ ] Test the installed distribution using the standard client workflow.
 - [ ] Perform integration testing before publishing releases through Hatch/Twine.
+- [ ] Publish a stable major release.
 
 ## Licence
 

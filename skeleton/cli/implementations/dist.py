@@ -34,7 +34,7 @@ def dist(
 
         if dry:
             display(
-                description="Framework distribution",
+                description="Framework dist",
                 command=command,
                 cwd=framework.root,
                 outdir=framework.outdir,
@@ -46,7 +46,7 @@ def dist(
                 cwd=context.root,
                 verbose=verbose,
                 check=False,
-                description="Building Skeleton distribution ...",
+                description="Building Skeleton dist ...",
             )
 
         return 0
@@ -69,7 +69,7 @@ def dist(
         root = client.backend.root
 
         if not root.is_dir():
-            print("Client backend directory not found.")
+            print("Client backend dir not found.")
             return 1
 
         command = [
@@ -82,7 +82,7 @@ def dist(
 
         if dry:
             display(
-                description="Backend distribution",
+                description="Backend dist",
                 command=command,
                 cwd=root,
                 outdir=client.backend.outdir,
@@ -94,7 +94,7 @@ def dist(
                 cwd=root,
                 verbose=verbose,
                 check=False,
-                description="Building Client Backend distribution ...",
+                description="Building Client Backend dist ...",
             )
 
             if result != 0:
@@ -106,53 +106,77 @@ def dist(
 
     if frontend:
 
+        import shutil
+
+        from ...runtime.mode import RuntimeMode
+        from ...engine.config import dump_webpack_config
+
         root = client.frontend.root
+
         webpack = client.frontend.webpack
 
         if not root.is_dir():
-            print("Client frontend directory not found.")
+            print("Client frontend dir not found.")
             return 1
 
-        if not webpack.is_file():
-            print(f"Webpack config not found: {webpack}")
+        if not webpack.cli.is_file():
+            print(f"Webpack CLI not found: {webpack.cli}")
             return 1
 
-        command = [
-            client.frontend.npm,
-            "exec",
-            "--",
-            "webpack",
-            "--config", str(webpack),
-            "--env", f"root={client.root}",
-            "--env", "mode=production",
-        ]
+        config = webpack.resolve(
+            profile=client.profile,
+            mode=RuntimeMode.PROD,
+        )
 
-        for key, value in client.runtime.webpack.items():
-            command.extend(["--env", f"{key}={value}"])
+        skeleton = config.target.parent
+        created = not skeleton.exists()
 
-        if dry:
-            display(
-                description="Frontend distribution",
-                command=command,
-                cwd=root,
-                outdir=client.frontend.outdir,
-            )
+        try:
+            skeleton.mkdir(parents=True, exist_ok=True)
 
-        else:
-            result = run(
-                command,
-                cwd=root,
-                verbose=verbose,
-                check=False,
-                description="Building Client Frontend distribution ...",
-            )
+            if not skeleton.is_dir():
+                raise NotADirectoryError(
+                    "Runtime config path is not a dir: "
+                    f"{skeleton}"
+                )
 
-            if result != 0:
-                return result
+            dump_webpack_config(config)
+
+            command = [
+                client.frontend.node,
+                str(webpack.cli),
+                "--config", str(webpack.runtime),
+                "--env", f"config={config.target}",
+            ]
+
+            if dry:
+                display(
+                    description="Frontend dist",
+                    command=command,
+                    cwd=root,
+                    outdir=client.frontend.outdir,
+                )
+
+            else:
+                result = run(
+                    command,
+                    cwd=root,
+                    verbose=verbose,
+                    check=False,
+                    description="Building Client Frontend dist ...",
+                )
+
+                if result != 0:
+                    return result
+
+        finally:
+
+            if created and skeleton.exists():
+                shutil.rmtree(skeleton)
 
     if dry:
-        print("\nDRY RUN: No distribution artifacts generated!")
+        print("\nDRY RUN: No dist artifacts generated!")
     else:
-        print("\nDistribution built successfully!")
+        print("\nDist built successfully!")
 
     return 0

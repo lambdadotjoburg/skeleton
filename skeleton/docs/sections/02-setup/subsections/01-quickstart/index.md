@@ -16,11 +16,13 @@ skeleton --quickstart --profile solid
 
 The frontend profile is optional.
 
-If omitted, Skeleton uses the default Vanilla TypeScript profile:
+If omitted, skeleton cli enters into interactive mode.
 
 ```bash
 skeleton --quickstart
 ```
+
+Follow the terminal output for service config instructions
 
 To run the application:
 
@@ -28,5 +30,4 @@ To run the application:
 skeleton --start
 ```
 
-Follow the terminal output for service startup information
-and open the application at the configured local address.
+Follow the terminal output & open the app at the configured local address.

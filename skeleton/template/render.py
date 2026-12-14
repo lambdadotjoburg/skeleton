@@ -2,14 +2,16 @@ import re
 
 from typing import Mapping
 
-TEMPLATE_VARIABLE = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
+TEMPLATE_VARIABLE = re.compile(
+    r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}"
+)
 
 def render(
     content: str,
     variables: Mapping[str, str],
 ) -> str:
 
-    def replace(match: re.Match) -> str:
+    def replace(match: re.Match[str]) -> str:
 
         name = match.group(1)
 

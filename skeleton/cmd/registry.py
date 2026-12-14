@@ -1,7 +1,6 @@
 from collections.abc import Iterator
 
-import dataclasses
-from typing import Generic
+from typing import cast, Generic
 
 from types import ModuleType
 
@@ -19,7 +18,7 @@ class CommandRegistry(Generic[ContextT]):
         self,
         *,
         context: ContextT,
-        authorizer: AuthProtocol | None = None,
+        authorizer: AuthProtocol[ContextT] | None = None,
     ) -> None:
 
         self.context = context
@@ -38,13 +37,6 @@ class CommandRegistry(Generic[ContextT]):
         self,
         command: Command[ContextT],
     ) -> None:
-
-        # if command.name in self.commands:
-        #     raise ValueError(
-        #         f"Duplicate command: {command.name}"
-        #     )
-
-        # self.commands[command.name] = command
 
         definition = command.resolve(self.context)
         name = definition.name
@@ -79,7 +71,13 @@ class CommandRegistry(Generic[ContextT]):
             )
 
             if isinstance(metadata, Command):
-                self.register(metadata)
+
+                self.register(
+                    cast(
+                        Command[ContextT],
+                        metadata
+                    )
+                )
 
     def invoke(
         self, 
@@ -104,16 +102,23 @@ class CommandRegistry(Generic[ContextT]):
         if command is None:
             raise ValueError(f"Unknown command: {token}")
 
+        definition = command.resolve(context)
+
         if self.authorizer is not None:
             self.authorizer.authorize(command)
 
-        definition = command.resolve(context)
-
-        parser = command.parser or parse
+        parser = definition.parser or parse
 
         values = parser(
             definition,
             args[1:],
+        )
+
+        from .validate import validate
+
+        validate(
+            definition=definition,
+            values=values,
         )
 
         return command.execute(

@@ -2,10 +2,8 @@ from typing import Any
 
 from ...context.roles import Role
 from ...context.context import CLIContext
-from ...decorators.command import command
 
-# runtime server/orcherstration mode
-from ...runtime.mode import RuntimeMode
+from ...decorators.command import command
 
 from ..implementations.preview import preview as execute_preview
 
@@ -18,14 +16,6 @@ from ..implementations.preview import preview as execute_preview
     description=(
         "preview frontend build app!"
     ),
-
-    arguments={
-        "mode": [RuntimeMode.PREVIEW.value],
-    },
-
-    defaults={
-        "mode": RuntimeMode.PREVIEW.value,
-    },
 )
 def preview(
     *,

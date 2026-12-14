@@ -5,58 +5,56 @@ from ...cmd.command import Command
 from ...context.roles import Role
 from ...context.context import CLIContext
 
+from ...runtime.mode import RuntimeMode
+
+from ._config.plugins import plugins
+from ._config.metadata import metadata
+from ._config.frontend import frontend
+from ._config.backend import backend
+from ._config.gateway import gateway
+
 from ...decorators.command import command
 
-from ...validation.licenses import LICENSES
-from ..implementations.config import config as execute_config
+from ..implementations.config import (
+    config as execute_config
+)
 
 @command(
-
+        
     roles=[Role.CLIENT],
 
-    factory=lambda context: Command.Definition(
+    factory=lambda context: (
 
-        name="config",
-        
-        description="Generate skeleton-*.json config files!",
-    
-        flags=["dry", "verbose"],
-    
-        arguments={
+        Command.Definition(
+
+            name="config",
             
-            # Profile list is dynamically
-            # generated from profile folders:
-    
-            # "vanilla", "react", "solid", etc.
-    
-            # To create/register a new profile entry,
-            # create a folder containing relevant boilerplate!
-    
-            "profile": sorted(
-                context.FRAMEWORK
-                .BOILERPLATE.profiles
-            ),
-    
-            "title": "*",
-            "name": "*",
-            "version": "*",
-            "author": "*",
-            "description": "*",
-            "license": LICENSES,
-        },
-    
-        defaults={
-    
-            "profile": "vanilla",
-    
-            "title": "Skeleton Project",
-            "name": "Skeleton Project",
-            "version": "0.0.0",
-            "author": "client",
-            "description": "Skeleton + FastAPI + Webpack client project",
-            "license": "MIT",
-        }
-    ),    
+            description="Generate skeleton.json per-service/scope config!",
+            
+            flags=["dry", "verbose"],
+
+            arguments={
+                "mode": [                    
+                    mode.value
+                    for mode
+                    in RuntimeMode
+                ],
+            },
+        
+            scopes={
+
+                "plugins": plugins(),
+        
+                "metadata": metadata(),
+        
+                "frontend": frontend(context),
+        
+                "backend": backend(),
+        
+                "gateway": gateway(),
+            },
+        )
+    )
 )
 def config(
     *,

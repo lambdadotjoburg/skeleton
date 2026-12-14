@@ -2,12 +2,11 @@ import json
 
 from pathlib import Path
 
-from collections.abc import MutableMapping
+from typing import cast
 
 def format_version(
     version: tuple[int, int, int],
 ) -> str:
-
     return ".".join(map(str, version))
 
 def write_pyproject_version(
@@ -19,26 +18,34 @@ def write_pyproject_version(
         print(f"Missing Python project file: {pyproject}")
         return False
 
+    import tomlkit
+    
+    # from tomlkit.items import Table
+
+    from collections.abc import MutableMapping
+
+    from tomlkit.toml_document import TOMLDocument
+
+    from tomlkit.exceptions import TOMLKitError
+
     try:
-        
-        import tomlkit
-
-        from tomlkit.exceptions import TOMLKitError
-
         content = pyproject.read_text(encoding="utf-8")
-        configuration = tomlkit.parse(content)
+        configuration: TOMLDocument = tomlkit.parse(content)
 
     except (OSError, UnicodeDecodeError, TOMLKitError) as error:
 
         print(f"Failed to read {pyproject}: {error}")
         return False
 
-    project = configuration.get("project")
+    document = cast(MutableMapping[str, object], configuration)
+
+    project = document.get("project")
 
     if not isinstance(project, MutableMapping):
         print(f"Missing or invalid [project] section in {pyproject}")
         return False
 
+    project = cast(MutableMapping[str, object], project)
     project["version"] = format_version(version)
 
     try:
@@ -73,7 +80,7 @@ def write_package_version(
         return False
 
     if not isinstance(configuration, dict):
-        print(f"Invalid package configuration: {package}")
+        print(f"Invalid package config: {package}")
         return False
 
     configuration["version"] = format_version(version)
@@ -93,6 +100,63 @@ def write_package_version(
     except OSError as error:
 
         print(f"Failed to write {package}: {error}")
+        return False
+
+    return True
+
+def write_skeleton_version(
+    config: Path,
+    version: tuple[int, int, int],
+) -> bool:
+
+    if not config.is_file():
+        print(f"Missing skeleton config file: {config}")
+        return False
+
+    try:
+        with config.open("r", encoding="utf-8") as file:
+            configuration = json.load(file)
+
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+
+        print(f"Failed to read {config}: {error}")
+        return False
+
+    if not isinstance(configuration, dict):
+        print(f"Invalid skeleton config: {config}")
+        return False
+
+    configuration = cast(dict[str, object], configuration)
+
+    metadata = configuration.get("metadata")
+
+    if not isinstance(metadata, dict):
+        print(f"Missing or invalid metadata config in {config}")
+        return False
+
+    metadata = cast(dict[str, object], metadata)
+
+    if not isinstance(metadata.get("version"), str):
+        print(f"Missing or invalid version in {config}")
+        return False
+
+    metadata["version"] = format_version(version)
+
+    try:
+        with config.open("w", encoding="utf-8") as file:
+
+            json.dump(
+                configuration,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+            file.write("\n")
+
+    except OSError as error:
+
+        print(f"Failed to write {config}: {error}")
         return False
 
     return True

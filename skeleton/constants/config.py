@@ -1,0 +1,1 @@
+SKELETON_CONFIG = "skeleton.json"

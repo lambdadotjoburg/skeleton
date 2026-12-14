@@ -24,6 +24,15 @@ from ..implementations.install import install as execute_install
         "frontend",
 
         "editable",
+
+        # For production builds, incorporate an explicit
+        # production flag, for multi-stage docker build!
+
+        # Also, during production,
+        # backend watchfiles reload
+        # must/will be False!
+
+        # "production",
     ],
 )
 def install(
