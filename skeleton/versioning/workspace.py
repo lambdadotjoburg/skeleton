@@ -38,7 +38,3 @@ def select_workspace_packages(
         selected.append(package)
 
     return selected
-
-# ---------------------------------------------------------------------------
-# Command implementation
-# ---------------------------------------------------------------------------
