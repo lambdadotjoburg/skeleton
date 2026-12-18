@@ -5,14 +5,14 @@
 ## Overview
 
 Skeleton is a full-stack application orchestration framework
-that combines Python orchestration, a FastAPI reverse-proxy gateway,
-a Python backend, and a TypeScript frontend.
+that combines a Python orchestration layer, a FastAPI reverse-proxy gateway,
+and optional services, like a Python backend & a TypeScript frontend.
 
 It provides a structured development workflow for configuring,
-initializing, installing, running, and building full-stack applications.
+initializing, installing, building & running full-stack applications.
 
 Skeleton supports multiple frontend profiles and manages the development
-environments and tooling required by each application component.
+environments, workspaces & tooling required by each application component.
 
 ## Technology Ecosystem
 
@@ -24,52 +24,71 @@ development, application orchestration & backend infrastructure.
 Choose from a range of frontend frameworks to build app interfaces,
 with each profile integrated into skeleton's development & build workflow.
 
-<p align="center">
-    <img src="https://icon.icepanel.io/Technology/svg/React.svg" height="64" alt="React">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/Solid.js.svg" height="64" alt="SolidJS">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/Svelte.svg" height="64" alt="Svelte">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/Vue.js.svg" height="64" alt="Vue.js">
-</p>
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/React.svg" height="64" alt="React">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Solid.js.svg" height="64" alt="SolidJS">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Svelte.svg" height="64" alt="Svelte">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Vue.js.svg" height="64" alt="Vue.js">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
 
 ### Frontend Tooling
 
 The frontend toolchain provides the runtime, language, package management,
 and bundling capabilities required to develop & build frontend applications.
 
-<p align="center">
-    <img src="https://icon.icepanel.io/Technology/svg/TypeScript.svg" height="64" alt="TypeScript">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/Webpack.svg" height="64" alt="Webpack">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/Node.js.svg" height="64" alt="Node.js">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/NPM.svg" height="64" alt="NPM">
-</p>
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/TypeScript.svg" height="64" alt="TypeScript">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Webpack.svg" height="64" alt="Webpack">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/Node.js.svg" height="64" alt="Node.js">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/NPM.svg" height="64" alt="NPM">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
 
 ### Backend Infrastructure
 
 Python provides the foundation for skeleton's orchestration & backend
 runtime, while FastAPI powers the gateway & (optional) backend service.
 
-<p align="center">
-    <img src="https://icon.icepanel.io/Technology/svg/Python.svg" height="64" alt="Python">
-    &nbsp;&nbsp;&nbsp;
-    <img src="https://icon.icepanel.io/Technology/svg/FastAPI.svg" height="64" alt="FastAPI">
-</p>
+<table>
+    <tr>
+        <td width="5%"></td>
+        <td align="center" width="80%">
+            <img src="https://icon.icepanel.io/Technology/svg/Python.svg" height="64" alt="Python">
+            &nbsp;&nbsp;&nbsp;
+            <img src="https://icon.icepanel.io/Technology/svg/FastAPI.svg" height="64" alt="FastAPI">
+        </td>
+        <td width="15%"></td>
+    </tr>
+</table>
 
 ## Features
 
-- **Python orchestration** for project configuration, initialization, dependency installation and service execution.
+- **Python orchestration** for project configuration, initialization, dependency installation & service execution.
 - **FastAPI gateway** for centralizing request routing and communication with backend services.
 - **Python backend** for application APIs.
-- **Multiple frontend profiles** supports Vanilla TypeScript, React, SolidJS, Vue, and Svelte.
-- **Webpack tooling** for frontend development and production builds.
+- **Multiple frontend profiles** supports Vanilla TypeScript, React, SolidJS, Vue & Svelte.
+- **Webpack tooling** for frontend development & production builds.
 - **JSON-based configuration** for project metadata, structure, dependencies, schemas, servers, etc.
-- **Command-line interface** for project management, development, versioning, distribution, and cleanup.
-- **Plugins & Extension Points** for extending skeleton framework internals like custom commands and scripts.
+- **Command-line interface** for project management, development, versioning, distribution, & cleanup.
+- **Plugins & Extension Points** for extending skeleton framework internals like custom commands & scripts.
+- **Workspace orchestration** for managing packages in a mono-repo workspace setup.
 
 # Architecture
 
@@ -144,16 +163,20 @@ Actual ports & routes depend on the client's `skeleton.json` service & gateway c
 
 ## Client Project Structure
 
-A client project consists of three main directories:
+A client project consists of two main directories:
 
 - `backend/` - (optional) Python backend API application.
 - `frontend/` - (optional) TypeScript frontend, including static assets.
+
+Optional directories are created dependening on the client's configuration:
+
 - `plugins/` - (optional) skeleton command-line extension point.
+- `packages/` - (optional) monorepo workspace packages directory.
 
 These folder names depend on the client's `skeleton.json` config,
 and are created for the first time after project initialization!
 
-The project root also contains `README.md`, `LISENCE` & `.gitignore` files.
+The project root also contains a `README.md`, `LISENCE` and a `.gitignore` file.
 
 Dependency installation creates a backend `.venv/` & frontend `node_modules/` directory.
 
@@ -192,12 +215,12 @@ This section covers installing Skeleton, creating a project & configuring its en
 
 Before getting started, install:
 
-- Python 3.11 or later & pip.
 - Node.js & npm.
+- Python 3.11 or later & pip.
 
 ### 2. .venv
 
-It is recommended to create and activate a Python virtual environment before installing Skeleton.
+It is recommended to create & activate a Python virtual environment before installing Skeleton.
 
 From your project directory, run:
 
@@ -265,7 +288,7 @@ If omitted, skeleton cli enters into interactive mode.
 skeleton --quickstart
 ```
 
-Follow the terminal output for service config instructions
+Follow the terminal output for service config instructions.
 
 To run the application:
 
@@ -273,7 +296,7 @@ To run the application:
 skeleton --start
 ```
 
-Follow the terminal output & open the app at the configured local address.
+Follow the terminal output & open the app at the advertized local address.
 
 ## Workflow
 
@@ -497,43 +520,38 @@ skeleton --readme --section architecture --write ARCHITECTURE.md
 
 ## Client-defined scripts
 
-Skeleton allows client projects to expose
-their own custom npm scripts through the
-command-line interface at the project root.
+Skeleton exposes client-defined npm scripts through `--script`,
+allowing scripts in the frontend, workspace root, or individual
+workspace packages to be executed directly.
 
-Define scripts in the client's `package.json`:
+Define scripts in the relevant `package.json`:
 
 ```json
 {
     "scripts": {
         "build:packages": "tsc --build",
-        "watch:packages": "tsc --build --watch",
-        "clean:packages": "tsc --build --clean"
+        "watch:packages": "tsc --build --watch"
     }
 }
 ```
 
-Run a script through Skeleton using `--script`:
+Target the project containing the script:
 
 ```bash
-skeleton --script build:packages
-skeleton --script watch:packages
-skeleton --script clean:packages
+skeleton --script frontend build:packages
+skeleton --script workspace build:packages
+skeleton --script packages client-package build:packages
 ```
 
-Skeleton delegates execution to `npm`, invoking
-the requested script from the client's project context.
+- `frontend` executes scripts from the frontend project.
+- `workspace` executes scripts from the root-level workspace.
+- `packages` targets an individual workspace package.
 
-This allows clients to extend Skeleton's command-line
-without requiring changes to the framework's internals.
+Skeleton delegates execution to npm from the selected project's directory.
 
-**Built-in operations remain independent.**
-
-Commands such as `--start`, `--dist`, and `--preview`
-are managed by skeleton and do not depend on `npm` script.
-
-Client projects can therefore customize `package.json` scripts
-without changing the behaviour of skeleton's built-in commands.
+This provides flexible project-specific automation
+without modifying Skeleton's built-in operations,
+such as `--start`, `--dist`, and `--preview`.
 
 ## Plugins
 
@@ -602,6 +620,72 @@ and their commands are registered with the CLI.
 This allows client projects to add custom commands
 without modifying the framework itself.
 
+## Workspace & Package Management
+
+Skeleton supports workspace-level operations for configuring,
+initializing, installing, distributing & purging workspace packages.
+
+### Initialize the Workspace
+
+Configure & initialize a root-level workspace before managing packages:
+
+```bash
+skeleton --config workspace
+skeleton --init workspace
+```
+
+### Install Packages
+
+Install workspace dependencies or individual packages:
+
+```bash
+skeleton --install workspace
+skeleton --install packages client-packages
+```
+
+Running `--install packages` without explicitly specifying
+(a) package(s) installs **all discovered workspace packages**.
+
+### Create & Remove Packages
+
+Create a new workspace package:
+
+```bash
+skeleton --workspace --create client-packages
+```
+
+Follow the interactive prompts to provide the package metadata,
+including author, version, license & description.
+
+Alternatively, supply the metadata through the command's supported arguments.
+
+Remove an existing package:
+
+```bash
+skeleton --workspace --remove client-packages
+```
+
+### Distribute & Purge
+
+Build workspace dependencies or individual packages for distribution:
+
+```bash
+skeleton --dist workspace
+skeleton --dist packages client-packages
+skeleton --dist packages
+```
+
+Purge generated workspace files and package build artifacts:
+
+```bash
+skeleton --purge workspace
+skeleton --purge packages client-packages
+skeleton --purge packages
+```
+
+As with installation, omitting the package name applies
+the operation to **all discovered workspace packages**.
+
 ### Config Utils
 
 Skeleton provides useful CLI operations for inspecting, generating & reproducing project config.
@@ -663,7 +747,7 @@ To manage generated project dist, build artifact & outputs, skeleton provides li
 
 ## Versioning
 
-Use `--bump` to update the project version using semantic versioning.
+Use `--bump` to update project versions using semantic versioning.
 
 The `--major`, `--minor`, and `--patch` options accept an optional integer.
 
@@ -681,11 +765,8 @@ Version components follow these rules:
 - **Minor:** Updates the minor component, resets patch to zero.
 - **Patch:** Updates only the patch component.
 
-Negative values decrement the selected component,
-provided the result remains positive.
-
-Otherwise, that component is set to zero.
-Version components never become negative.
+Negative values decrement the selected component, provided the result remains positive.
+Otherwise, that component is set to zero. Version components never become negative.
 
 For example:
 
@@ -693,10 +774,9 @@ For example:
 skeleton --bump --patch -2
 ```
 
-Decrements the patch component by two,
-or sets it to zero if the result would be zero or negative.
+Decrements the patch component by two, or sets it to zero if the result would be zero or negative.
 
-Use `--dry` to preview the proposed version without modifying `pyproject.toml`:
+Use `--dry` to preview the proposed version without modifying files:
 
 ```bash
 skeleton --bump --patch --dry
@@ -708,9 +788,26 @@ Add `--verbose` for additional execution information:
 skeleton --bump --patch --dry --verbose
 ```
 
-The operation updates the relevant files:
-- the framework's `pyproject.toml` in framework development mode
-- the backend's `pyproject.toml` + `package.json` in a client project.
+### Targeting project components
+
+In client projects, `--bump` can target individual components:
+
+```bash
+skeleton --bump frontend --patch
+skeleton --bump backend --minor
+skeleton --bump workspace --patch
+skeleton --bump packages client-packages --minor
+```
+
+Omitting a package name targets all discovered workspace packages.
+
+The operation updates the relevant version metadata:
+
+- **Framework development:** `pyproject.toml`.
+- **Backend:** `pyproject.toml`.
+- **Frontend & workspace packages:** `package.json`.
+
+Each target is versioned independently.
 
 ### Docker Builds
 
@@ -747,15 +844,7 @@ Consequently, the Docker build workflow consumes the client's `skeleton.json`
 
 Docker containers must bind services to an externally accessible interface.
 
-Thus,
-    
-    skeleton defaults the generated gateway host:
-    
-        port `0.0.0.0`
-    
-... rather than the development default:
-    
-        port `127.0.0.1`
+Thus, skeleton defaults the generated gateway host `0.0.0.0` rather than the development default `127.0.0.1`
 
 The deployment host can also be explicitly overridden:
 

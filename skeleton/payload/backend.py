@@ -12,7 +12,6 @@ from .portal import BackendDocs
 from .build import Build
 from .lib import BackendLib
 
-from .mypy import Mypy
 from .reload import Reload
 
 @dataclasses.dataclass(
@@ -27,10 +26,6 @@ class BackendConfig(
     dir: str = "backend"
 
     pyproject: str = "pyproject.toml"
-
-    mypy: Mypy = dataclasses.field(
-        default_factory=Mypy
-    )
 
     lib: BackendLib = dataclasses.field(
         default_factory=BackendLib

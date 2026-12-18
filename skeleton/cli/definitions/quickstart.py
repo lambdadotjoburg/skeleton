@@ -41,6 +41,7 @@ from ._config.metadata import metadata
             "no-frontend",
             "no-backend",
             "no-plugins",
+            # "no-workspace",
         ],
 
         arguments={

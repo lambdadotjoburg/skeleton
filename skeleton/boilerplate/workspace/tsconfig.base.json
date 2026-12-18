@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+
+        "target": "ES2022",
+        "module": "ESNext",
+        
+        "moduleResolution": "Bundler",
+
+        "strict": true,
+        "noImplicitAny": true,
+        "noImplicitReturns": true,
+
+        "forceConsistentCasingInFileNames": true,
+        "skipLibCheck": true,
+
+        "isolatedModules": true,
+        "resolveJsonModule": true,
+
+        "sourceMap": true,
+        "removeComments": true
+    }
+}

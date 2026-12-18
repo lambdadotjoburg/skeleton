@@ -14,13 +14,16 @@ class Metadata:
         )
     )
 
+    org: str = "skeleton-client"
+
+    name: str = "skeleton-project"
+
     title: str = "Skeleton Project"
-    name: str = "Skeleton Project"
     
     author: str = "client"
 
     version: str = "0.0.0"
 
-    description: str = "Skeleton + FastAPI + Webpack client project"
-
     license: str = "MIT"
+
+    description: str = "Skeleton + FastAPI + Webpack client project"

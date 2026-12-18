@@ -1,6 +1,6 @@
 ## Versioning
 
-Use `--bump` to update the project version using semantic versioning.
+Use `--bump` to update project versions using semantic versioning.
 
 The `--major`, `--minor`, and `--patch` options accept an optional integer.
 
@@ -18,11 +18,8 @@ Version components follow these rules:
 - **Minor:** Updates the minor component, resets patch to zero.
 - **Patch:** Updates only the patch component.
 
-Negative values decrement the selected component,
-provided the result remains positive.
-
-Otherwise, that component is set to zero.
-Version components never become negative.
+Negative values decrement the selected component, provided the result remains positive.
+Otherwise, that component is set to zero. Version components never become negative.
 
 For example:
 
@@ -30,10 +27,9 @@ For example:
 skeleton --bump --patch -2
 ```
 
-Decrements the patch component by two,
-or sets it to zero if the result would be zero or negative.
+Decrements the patch component by two, or sets it to zero if the result would be zero or negative.
 
-Use `--dry` to preview the proposed version without modifying `pyproject.toml`:
+Use `--dry` to preview the proposed version without modifying files:
 
 ```bash
 skeleton --bump --patch --dry
@@ -45,6 +41,23 @@ Add `--verbose` for additional execution information:
 skeleton --bump --patch --dry --verbose
 ```
 
-The operation updates the relevant files:
-- the framework's `pyproject.toml` in framework development mode
-- the backend's `pyproject.toml` + `package.json` in a client project.
+### Targeting project components
+
+In client projects, `--bump` can target individual components:
+
+```bash
+skeleton --bump frontend --patch
+skeleton --bump backend --minor
+skeleton --bump workspace --patch
+skeleton --bump packages client-packages --minor
+```
+
+Omitting a package name targets all discovered workspace packages.
+
+The operation updates the relevant version metadata:
+
+- **Framework development:** `pyproject.toml`.
+- **Backend:** `pyproject.toml`.
+- **Frontend & workspace packages:** `package.json`.
+
+Each target is versioned independently.

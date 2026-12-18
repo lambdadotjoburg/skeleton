@@ -86,7 +86,10 @@ def interactive(
                 continue
 
             metadata[field.name] = str(
-                getattr(defaults, field.name)
+                existing.get(
+                    field.name,
+                    getattr(defaults, field.name),
+                )
             )
 
     configured: dict[str, Any] = {
@@ -96,6 +99,19 @@ def interactive(
             **metadata,
         },
     }
+
+    # don't prompt client whether to configure workspace!
+    # configuring a workspace is more advanced and requires
+    # explicit skeleton --config workspace --dir "packages"
+    # if confirm("Configure workspace?"):
+    #     configured["workspace"] = {
+    #         "dir": "packages",
+    #     }
+
+    if confirm("Configure plugins?"):
+        configured["plugins"] = {
+            "dir": "plugins",
+        }
 
     if confirm("Configure frontend?"):
 
@@ -120,10 +136,5 @@ def interactive(
 
     if confirm("Configure backend?"):
         configured["backend"] = {}
-
-    if confirm("Configure plugins?"):
-        configured["plugins"] = {
-            "dir": "plugins",
-        }
 
     return configured

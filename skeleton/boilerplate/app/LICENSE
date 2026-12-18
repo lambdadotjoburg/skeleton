@@ -1,5 +1,5 @@
 # {{ license }} License
 
-Copyright (c) {{ year }} {{ author }}
+Copyright (c) {{ year }} {{ org }} {{ author }}
 
 This project is licensed under the {{ license }} License.

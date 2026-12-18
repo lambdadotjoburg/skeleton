@@ -2,17 +2,18 @@
 
 **{{ name }}**
 
-v.{{ version }}
+v{{ version }}
 
 {{ description }}
 
 ## Project Information
 
-| Property | Value         |
-|----------|---------------|
-| Date     | {{ date }}    |
-| Author   | {{ author }}  |
-| License  | {{ license }} |
+| Property     | Value         |
+|--------------|---------------|
+| Date         | {{ date }}    |
+| Organization | {{ org }}     |
+| Author       | {{ author }}  |
+| License      | {{ license }} |
 
 ## Getting Started
 

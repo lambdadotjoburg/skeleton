@@ -1,10 +1,10 @@
 import re
 
-VERSION_PATTERN = re.compile(
-    r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
-)
+from .types import Version
 
-def parse_version(version: str) -> tuple[int, int, int] | None:
+VERSION_PATTERN = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
+
+def parse_version(version: str) -> Version | None:
 
     match = VERSION_PATTERN.fullmatch(version)
 

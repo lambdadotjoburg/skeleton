@@ -55,15 +55,3 @@ def dump_runtime_config(config: RuntimeConfig) -> None:
         json.dumps(services, indent=4),
         encoding="utf-8",
     )
-
-from ..runtime.webpack import WebpackConfig
-
-def dump_webpack_config(config: WebpackConfig) -> None:
-    
-    config.target.write_text(
-        json.dumps(
-            serialize(config),
-            indent=4,
-        ),
-        encoding="utf-8",
-    )

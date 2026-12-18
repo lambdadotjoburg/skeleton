@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .backend import BackendLayout
 from .frontend import FrontendLayout
+from .workspace import WorkspaceLayout
 
 from ..runtime.mode import RuntimeMode
 from ..config.skeleton import Skeleton
@@ -18,6 +19,13 @@ class ClientLayout:
     profiles: Path
 
     _skeleton: Skeleton | None = dataclasses.field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+    )
+
+    _workspace: WorkspaceLayout | None = dataclasses.field(
         default=None,
         init=False,
         repr=False,
@@ -90,6 +98,26 @@ class ClientLayout:
     @property
     def license(self) -> Path:
         return self.root / "LICENSE"
+
+    @property
+    def workspace(self) -> WorkspaceLayout | None:
+
+        if self.skeleton.config.workspace is None:
+            return None
+
+        if self._workspace is None:
+            object.__setattr__(
+                self,
+                "_workspace",
+                WorkspaceLayout(
+                    root=self.root,
+                    config=self.skeleton.config.workspace,
+                ),
+            )
+
+        assert self._workspace is not None
+
+        return self._workspace
 
     @property
     def frontend(self) -> FrontendLayout:

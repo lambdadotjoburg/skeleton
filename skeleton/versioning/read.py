@@ -6,11 +6,11 @@ from pathlib import Path
 
 from typing import cast
 
+from .types import Version
+
 from .parse import parse_version
 
-def read_pyproject_version(
-    pyproject: Path,
-) -> tuple[int, int, int] | None:
+def read_pyproject_version(pyproject: Path) -> Version | None:
 
     if not pyproject.is_file():
         print(f"Missing Python project file: {pyproject}")
@@ -50,9 +50,7 @@ def read_pyproject_version(
 
     return parsed
 
-def read_package_version(
-    package: Path,
-) -> tuple[int, int, int] | None:
+def read_package_version(package: Path) -> Version | None:
 
     if not package.is_file():
         print(f"Missing frontend package file: {package}")
@@ -88,9 +86,7 @@ def read_package_version(
 
     return parsed
 
-def read_skeleton_version(
-    config: Path,
-) -> tuple[int, int, int] | None:
+def read_skeleton_version(config: Path) -> Version | None:
 
     if not config.is_file():
         print(f"Missing skeleton config file: {config}")
@@ -129,6 +125,42 @@ def read_skeleton_version(
     if parsed is None:
         print(
             f"Invalid version '{version}' in {config}. "
+            "Expected MAJOR.MINOR.PATCH."
+        )
+
+    return parsed
+
+def read_workspace_version(workspace: Path) -> Version | None:
+
+    if not workspace.is_file():
+        print(f"Missing workspace package file: {workspace}")
+        return None
+
+    try:
+        with workspace.open("r", encoding="utf-8") as file:
+            configuration = json.load(file)
+
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        print(f"Failed to read {workspace}: {error}")
+        return None
+
+    if not isinstance(configuration, dict):
+        print(f"Invalid workspace configuration: {workspace}")
+        return None
+
+    configuration = cast(dict[str, object], configuration)
+
+    version = configuration.get("version")
+
+    if not isinstance(version, str):
+        print(f"Missing or invalid workspace version in {workspace}")
+        return None
+
+    parsed = parse_version(version)
+
+    if parsed is None:
+        print(
+            f"Invalid version '{version}' in {workspace}. "
             "Expected MAJOR.MINOR.PATCH."
         )
 

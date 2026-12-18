@@ -4,12 +4,12 @@
 
 Before getting started, install:
 
-- Python 3.11 or later & pip.
 - Node.js & npm.
+- Python 3.11 or later & pip.
 
 ### 2. .venv
 
-It is recommended to create and activate a Python virtual environment before installing Skeleton.
+It is recommended to create & activate a Python virtual environment before installing Skeleton.
 
 From your project directory, run:
 

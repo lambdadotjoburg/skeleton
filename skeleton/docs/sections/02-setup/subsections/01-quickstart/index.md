@@ -22,7 +22,7 @@ If omitted, skeleton cli enters into interactive mode.
 skeleton --quickstart
 ```
 
-Follow the terminal output for service config instructions
+Follow the terminal output for service config instructions.
 
 To run the application:
 
@@ -30,4 +30,4 @@ To run the application:
 skeleton --start
 ```
 
-Follow the terminal output & open the app at the configured local address.
+Follow the terminal output & open the app at the advertized local address.

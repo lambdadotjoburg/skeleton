@@ -15,8 +15,9 @@ def metadata() -> Command.Definition.Scope[CLIContext]:
         flags=["dry"],
 
         arguments={
-            "title": "*",
+            "org": "*",
             "name": "*",
+            "title": "*",
             "author": "*",
             "version": "*",
             "description": "*",
@@ -24,6 +25,7 @@ def metadata() -> Command.Definition.Scope[CLIContext]:
         },
 
         defaults={
+            "org": None,
             "title": None,
             "name": None,
             "author": None,

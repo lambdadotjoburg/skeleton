@@ -1,15 +1,19 @@
 ## Client Project Structure
 
-A client project consists of three main directories:
+A client project consists of two main directories:
 
 - `backend/` - (optional) Python backend API application.
 - `frontend/` - (optional) TypeScript frontend, including static assets.
+
+Optional directories are created dependening on the client's configuration:
+
 - `plugins/` - (optional) skeleton command-line extension point.
+- `packages/` - (optional) monorepo workspace packages directory.
 
 These folder names depend on the client's `skeleton.json` config,
 and are created for the first time after project initialization!
 
-The project root also contains `README.md`, `LISENCE` & `.gitignore` files.
+The project root also contains a `README.md`, `LISENCE` and a `.gitignore` file.
 
 Dependency installation creates a backend `.venv/` & frontend `node_modules/` directory.
 

@@ -1,3 +1,24 @@
+from typing import Any
+
+from .types import Version
+
+# ---------------------------------------------------------------------------
+# Version resolution
+# ---------------------------------------------------------------------------
+
+def resolve(
+    version: Version,
+    *,
+    values: dict[str, Any],
+) -> Version:
+
+    return resolve_version(
+        version,
+        major=values.get("major", False),
+        minor=values.get("minor", False),
+        patch=values.get("patch", False),
+    )
+
 def resolve_component(
     current: int,
     value: bool | str,
@@ -18,12 +39,12 @@ def resolve_component(
     return current
 
 def resolve_version(
-    current: tuple[int, int, int],
+    current: Version,
     *,
     major: bool | str = False,
     minor: bool | str = False,
     patch: bool | str = False,
-) -> tuple[int, int, int]:
+) -> Version:
 
     major_version, minor_version, patch_version = current
 

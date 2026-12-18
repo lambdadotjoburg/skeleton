@@ -4,6 +4,7 @@ import dataclasses
 
 from .plugins import Plugins
 from .metadata import Metadata
+from .workspace import WorkspaceConfig
 
 from .frontend import FrontendConfig
 from .backend import BackendConfig
@@ -24,6 +25,8 @@ class SkeletonConfig:
     metadata: Metadata = dataclasses.field(
         default_factory=Metadata
     )
+
+    workspace: WorkspaceConfig | None = None
 
     frontend: FrontendConfig | None = None
     

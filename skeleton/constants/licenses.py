@@ -1,5 +1,7 @@
 LICENSES: tuple[str, ...] = (
+  # "", # empty license: let client decide!
   "MIT",
+  "ISC",
   "GNU",
   "SaaS",
   "Trial",

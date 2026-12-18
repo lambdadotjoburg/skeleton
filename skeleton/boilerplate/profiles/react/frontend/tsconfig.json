@@ -78,8 +78,8 @@
             // common aliases!
             "@styles/*": ["./src/static/css/*"],
             "@scripts/*": ["./src/static/js/*"],
-            "@img/*": ["./src/static/img/*"],
-        },
+            "@img/*": ["./src/static/img/*"]
+        }
     },
 
     "include": [

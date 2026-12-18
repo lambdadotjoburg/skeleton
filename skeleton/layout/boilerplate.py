@@ -5,6 +5,8 @@ from pathlib import Path
 from .app import AppLayout
 from .vscode import VSCodeLayout
 from .profile import ProfileLayout
+from .monorepo import MonorepoLayout
+from .package import PackageConfig, PackageLayout
 
 @dataclasses.dataclass(
     frozen=True,
@@ -34,6 +36,16 @@ class BoilerplateLayout:
         repr=False,
     )
 
+    MONOREPO: MonorepoLayout = dataclasses.field(
+        init=False,
+        repr=False,
+    )
+
+    PACKAGE: PackageLayout = dataclasses.field(
+        init=False,
+        repr=False,
+    )
+
     def __post_init__(self) -> None:
 
         object.__setattr__(
@@ -56,8 +68,29 @@ class BoilerplateLayout:
             VSCodeLayout(
                 root = (
                     self.root
-                    / ".vscode"
+                    / "vscode"
                 )
+            ),
+        )
+
+        object.__setattr__(
+            self, "MONOREPO",
+            MonorepoLayout(
+                root = (
+                    self.root
+                    / "workspace"
+                )
+            ),
+        )
+
+        object.__setattr__(
+            self, "PACKAGE",
+            PackageLayout(
+                root=self.root / "package",
+                project=PackageConfig(
+                    dir="package",
+                    tsconfig="template.tsconfig.json"
+                ),
             ),
         )
 
@@ -68,6 +101,10 @@ class BoilerplateLayout:
     @property
     def vscode(self) -> VSCodeLayout:
         return self.VSCODE
+
+    @property
+    def workspace(self) -> MonorepoLayout:
+        return self.MONOREPO
 
     @property
     def profiles(self) -> dict[str, ProfileLayout]:

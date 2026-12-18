@@ -1,3 +1,5 @@
+import json
+
 import dataclasses
 
 from pathlib import Path
@@ -35,4 +37,16 @@ class WebpackConfig:
     build: Build
 
     network: Network
+
+    def dump(self) -> None:
+
+        from ..config.serialize import serialize
+
+        self.target.write_text(
+            json.dumps(
+                serialize(self),
+                indent=4,
+            ),
+            encoding="utf-8",
+        )
     

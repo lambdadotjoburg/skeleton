@@ -72,14 +72,12 @@ class Engine:
 
             if frontend is not None:
 
-                from .config import dump_webpack_config
-
-                dump_webpack_config(
-                    frontend.webpack.resolve(
-                        mode=config.mode,
-                        profile=config.profile
-                    )
-                )
+                assert config.profile is not None
+                
+                frontend.webpack.resolve(
+                    mode=config.mode,
+                    profile=config.profile
+                ).dump()
 
             # 3. Start and supervise processes.
             from .orchestrator import Orchestrator

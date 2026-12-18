@@ -22,12 +22,14 @@ def validate(client: ClientLayout) -> bool:
             print("Frontend package.json not found!")
             return False
 
-        if not (frontend.node_modules).is_dir():
-            print(
-                "Frontend dependencies not installed!\n" \
-                "Run --install."
-            )
-            return False
+        if client.mode == RuntimeMode.DEV:
+
+            if not frontend.webpack.cli.is_file():
+                print(
+                    "webpack cli not installed!\n"
+                    "Run --install."
+                )
+                return False
 
         if client.mode == RuntimeMode.DEV:
             if not frontend.webpack.runtime.is_file():

@@ -1,35 +1,31 @@
 from typing import Any
 
+from ...cmd.command import Command
+
 from ...context.roles import Role
 from ...context.context import CLIContext
 
 from ...decorators.command import command
-
-from ...parsers.scope import custom_scope_parser
 
 from ..implementations.layout import layout as execute_layout
 
 @command(
     name="layout",
 
-    parser=custom_scope_parser,
-
     roles=[Role.CLIENT],
 
     description="Inspect app layout & config!",
 
-    arguments={
-        "scope": [
-            "mode",
-            "metadata",
-            "frontend",
-            "backend",
-            "gateway",
-        ],
-    },
+    scopes={
+        "mode": Command.Definition.Scope(),
+        "metadata": Command.Definition.Scope(),
 
-    defaults={
-        "scope": None,
+        "frontend": Command.Definition.Scope(),
+        "backend": Command.Definition.Scope(),
+        "gateway": Command.Definition.Scope(),
+
+        "plugins": Command.Definition.Scope(),
+        "workspace": Command.Definition.Scope(),
     },
 )
 def layout(

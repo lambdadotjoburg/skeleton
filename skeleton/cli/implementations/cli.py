@@ -12,21 +12,12 @@ def cli(
     context: CLIContext,
 ) -> int:
 
-    # discover client's profile!
-    # profile = client.profile
-
-    # if configuration is empty,
-    # only generate a command for profile!
-    # i.e. skeleton --config frontend --profile {profile}
-
-    template = values.get("template", False)
-
     client = context.CLIENT
 
     if client is None:
-        raise RuntimeError(
-            "Client layout is unavailable."
-        )
+        raise RuntimeError("Client layout is unavailable!")
+
+    template = values.get("template", False) is True
 
     if template:
 
@@ -40,11 +31,27 @@ def cli(
 
     else:
 
-        configuration = (
-            client.skeleton.data
-        )
+        configuration = client.skeleton.data
 
-    scopes: list[str] = values["scope"]
+    # -----------------------------------------------------------------------
+    # Resolve selected scopes
+    # -----------------------------------------------------------------------
+
+    available = (
+        "mode",
+        "metadata",
+        "frontend",
+        "backend",
+        "gateway",
+        "plugins",
+        "workspace",
+    )
+
+    scopes = [
+        scope
+        for scope in available
+        if scope in values
+    ]
 
     if not scopes:
 
@@ -57,6 +64,10 @@ def cli(
             for scope in scopes
             if scope in configuration
         }
+
+    # -----------------------------------------------------------------------
+    # Generate output
+    # -----------------------------------------------------------------------
 
     from ...config.render import render
 
@@ -89,6 +100,10 @@ def cli(
             command="skeleton --config",
         )
 
+    # -----------------------------------------------------------------------
+    # Serialize output
+    # -----------------------------------------------------------------------
+
     if isinstance(output, (dict, list)):
 
         content = json.dumps(
@@ -99,6 +114,10 @@ def cli(
     else:
 
         content = output
+
+    # -----------------------------------------------------------------------
+    # Write output
+    # -----------------------------------------------------------------------
 
     write = values.get("write")
 

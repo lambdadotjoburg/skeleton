@@ -4,14 +4,16 @@ from pathlib import Path
 
 from typing import cast
 
+from .types import Version
+
 def format_version(
-    version: tuple[int, int, int],
+    version: Version,
 ) -> str:
     return ".".join(map(str, version))
 
 def write_pyproject_version(
     pyproject: Path,
-    version: tuple[int, int, int],
+    version: Version,
 ) -> bool:
 
     if not pyproject.is_file():
@@ -63,7 +65,7 @@ def write_pyproject_version(
 
 def write_package_version(
     package: Path,
-    version: tuple[int, int, int],
+    version: Version,
 ) -> bool:
 
     if not package.is_file():
@@ -106,7 +108,7 @@ def write_package_version(
 
 def write_skeleton_version(
     config: Path,
-    version: tuple[int, int, int],
+    version: Version,
 ) -> bool:
 
     if not config.is_file():
@@ -157,6 +159,53 @@ def write_skeleton_version(
     except OSError as error:
 
         print(f"Failed to write {config}: {error}")
+        return False
+
+    return True
+
+def write_workspace_version(
+    workspace: Path,
+    version: Version,
+) -> bool:
+
+    if not workspace.is_file():
+        print(f"Missing workspace package file: {workspace}")
+        return False
+
+    try:
+        with workspace.open("r", encoding="utf-8") as file:
+            configuration = json.load(file)
+
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        print(f"Failed to read {workspace}: {error}")
+        return False
+
+    if not isinstance(configuration, dict):
+        print(f"Invalid workspace configuration: {workspace}")
+        return False
+
+    configuration = cast(dict[str, object], configuration)
+
+    if not isinstance(configuration.get("version"), str):
+        print(f"Missing or invalid workspace version in {workspace}")
+        return False
+
+    configuration["version"] = format_version(version)
+
+    try:
+        with workspace.open("w", encoding="utf-8") as file:
+
+            json.dump(
+                configuration,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+            file.write("\n")
+
+    except OSError as error:
+        print(f"Failed to write {workspace}: {error}")
         return False
 
     return True

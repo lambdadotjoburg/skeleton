@@ -19,4 +19,4 @@ def custom_script_parser(
             "Expected exactly one script name after --script."
         )
 
-    return { "script": tokens[0], }
+    return { "script": tokens[0] }

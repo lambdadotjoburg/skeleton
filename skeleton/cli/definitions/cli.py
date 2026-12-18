@@ -1,11 +1,11 @@
 from typing import Any
 
+from ...cmd.command import Command
+
 from ...context.roles import Role
 from ...context.context import CLIContext
 
 from ...decorators.command import command
-
-from ...parsers.cli import custom_cli_parser
 
 from ..implementations.cli import cli as execute_cli
 
@@ -19,34 +19,44 @@ from ..implementations.cli import cli as execute_cli
 # skeleton --cli [scope(s)] --format shell --write ./path/to/command.sh
 # skeleton --cli [scope(s)] --format tokens --write ./path/to/tokens.json
 @command(
+        
     name="cli",
-
-    parser=custom_cli_parser,
 
     roles=[Role.CLIENT],
 
-    description="Generate client's cli input string from skeleton.json config!",
+    description="Generate cli input string from skeleton.json config!",
 
-    flags=["template"],
+    flags=[
+        "template",
+    ],
 
     arguments={
 
         "write": "*",
-        
-        "format": ["tokens", "shell", "json"],
 
-        "scope": [
-            "mode",
-            "metadata",
-            "frontend",
-            "backend",
-            "gateway",
+        "format": [
+            "tokens",
+            "shell",
+            "json",
         ],
     },
 
     defaults={
         "format": "shell",
-        "scope": [],
+    },
+
+    scopes={
+        
+        "mode": Command.Definition.Scope(),
+
+        "metadata": Command.Definition.Scope(),
+
+        "frontend": Command.Definition.Scope(),
+        "backend": Command.Definition.Scope(),
+        "gateway": Command.Definition.Scope(),
+
+        "plugins": Command.Definition.Scope(),
+        "workspace": Command.Definition.Scope(),
     },
 )
 def cli(

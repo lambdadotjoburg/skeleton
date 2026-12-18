@@ -18,9 +18,10 @@ from ..implementations.vscode import vscode as execute_vscode
     flags=["dry", "verbose",],
 
     arguments={
-        # eventually, these feature args
-        # should be dynamically obtained!
-        "feature": ["pylance", "markdown",],
+        "feature": [
+            "pylance",
+            "markdown",
+        ],
     }
 )
 def vscode(

@@ -22,3 +22,11 @@ class BackendLib(Lib):
 class FrontendLib(Lib):
     index: str = "index"
     static: str = "static"
+
+@dataclasses.dataclass(
+    frozen=True,
+    kw_only=True,
+)
+class PackageLib(Lib):
+    # main: str = "index"
+    pass

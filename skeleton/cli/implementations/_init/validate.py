@@ -10,16 +10,20 @@ from ....validation.validate import validate
 
 from ....validation.metadata import METADATA_RULES
 from ....validation.plugins import PLUGINS_RULES
+from ....validation.workspace import WORKSPACE_RULES
+
 from ....validation.frontend import (
     FRONTEND_RULES,
     FRONTEND_LIB_RULES,
     FRONTEND_BUILD_RULES,
 )
+
 from ....validation.backend import (
     BACKEND_RULES,
     BACKEND_LIB_RULES,
     BACKEND_BUILD_RULES,
 )
+
 from ....validation.network import NETWORK_RULES
 from ....validation.reload import RELOAD_RULES
 from ....validation.schemas import SCHEMA_RULES
@@ -43,6 +47,7 @@ def validate_init(
     frontend: bool,
     backend: bool,
     plugins: bool,
+    workspace: bool,
 ) -> list[str]:
 
     errors: list[str] = []
@@ -90,6 +95,15 @@ def validate_init(
         section(
             name="plugins",
             rules=PLUGINS_RULES,
+            parent=values,
+            prefix="",
+        )
+
+    if workspace:
+    
+        section(
+            name="workspace",
+            rules=WORKSPACE_RULES,
             parent=values,
             prefix="",
         )

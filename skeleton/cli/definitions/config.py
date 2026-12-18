@@ -9,15 +9,14 @@ from ...runtime.mode import RuntimeMode
 
 from ._config.plugins import plugins
 from ._config.metadata import metadata
+from ._config.workspace import workspace
 from ._config.frontend import frontend
 from ._config.backend import backend
 from ._config.gateway import gateway
 
 from ...decorators.command import command
 
-from ..implementations.config import (
-    config as execute_config
-)
+from ..implementations.config import config as execute_config
 
 @command(
         
@@ -41,17 +40,15 @@ from ..implementations.config import (
                 ],
             },
         
-            scopes={
+            scopes={        
+                "metadata": metadata(),
+
+                "frontend": frontend(context),
+                "backend": backend(),
+                "gateway": gateway(),
 
                 "plugins": plugins(),
-        
-                "metadata": metadata(),
-        
-                "frontend": frontend(context),
-        
-                "backend": backend(),
-        
-                "gateway": gateway(),
+                "workspace": workspace(),
             },
         )
     )

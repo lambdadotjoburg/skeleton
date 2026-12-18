@@ -5,19 +5,30 @@
 
         "date": "{{ date }}",
 
-        "title": "{{ title }}",
+        "org": "{{ org }}",
         "name": "{{ name }}",
+
+        "title": "{{ title }}",
         "author": "{{ author }}",
 
-        "description": "{{ description }}",
-
         "version": "{{ version }}",
-        "license": "{{ license }}"
+        "license": "{{ license }}",
+
+        "description": "{{ description }}"
     },
 
     "plugins": {
 
         "dir": "plugins"
+    },
+
+    "workspace": {
+
+        "dir": "packages",
+        "package": "package.json",
+
+        "tsconfig": "tsconfig.json",
+        "base": "tsconfig.base.json"
     },
 
     "frontend": {

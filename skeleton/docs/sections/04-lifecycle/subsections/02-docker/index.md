@@ -33,15 +33,7 @@ Consequently, the Docker build workflow consumes the client's `skeleton.json`
 
 Docker containers must bind services to an externally accessible interface.
 
-Thus,
-    
-    skeleton defaults the generated gateway host:
-    
-        port `0.0.0.0`
-    
-... rather than the development default:
-    
-        port `127.0.0.1`
+Thus, skeleton defaults the generated gateway host `0.0.0.0` rather than the development default `127.0.0.1`
 
 The deployment host can also be explicitly overridden:
 

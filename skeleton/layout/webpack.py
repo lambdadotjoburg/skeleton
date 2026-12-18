@@ -51,7 +51,28 @@ class WebpackLayout:
 
     @property
     def cli(self) -> Path:
-        return self.bin / "cli.js"
+
+        for root in (
+            self.frontend.root,
+            *self.frontend.root.parents,
+        ):
+            cli = (
+                root
+                / "node_modules"
+                / "webpack-cli"
+                / "bin"
+                / "cli.js"
+            )
+
+            if cli.is_file():
+                return cli
+
+        return (
+            self.frontend.node_modules
+            / "webpack-cli"
+            / "bin"
+            / "cli.js"
+        )
 
     def resolve(
         self, *,

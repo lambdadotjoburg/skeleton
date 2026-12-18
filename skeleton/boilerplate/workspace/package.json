@@ -1,0 +1,24 @@
+{
+    "name": "@{{ _normalized_workspace_org }}/{{ _normalized_workspace_name }}",
+
+    "version": "{{ workspace_version }}",
+    "author": "{{ workspace_author }}",
+    
+    "license": "{{ workspace_license }}",
+    "description": "{{ workspace_description }}",
+
+    "type": "module",
+    "private": true,
+    
+    "workspaces": [],
+
+    "dependencies": {},
+    
+    "devDependencies": {
+        "typescript": "^6.0.3"
+    },
+
+    "scripts": {
+        "custom:echo": "echo run \"skeleton --script workspace custom:echo\" to execute ME!"
+    }
+}

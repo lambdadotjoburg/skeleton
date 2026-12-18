@@ -45,9 +45,12 @@ def translate(
 
         key = kebab_case_to_snake_case(name)
 
-        nested = configuration.get(key)
+        if key not in configuration:
+            continue
 
-        if not isinstance(nested, dict) or not nested:
+        nested = configuration[key]
+
+        if not isinstance(nested, dict):
             continue
 
         node["scopes"][name] = translate(

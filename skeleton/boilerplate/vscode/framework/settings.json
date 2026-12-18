@@ -1,0 +1,14 @@
+{
+    "markdown": {
+
+        "workbench.editorAssociations": {
+            
+            "**/TODO.md": "vscode.markdown.preview.editor"
+        }
+    },
+
+    "pylance": {
+        
+        "python.analysis.typeCheckingMode": "strict"
+    }
+}

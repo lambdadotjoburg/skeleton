@@ -1,7 +1,12 @@
 from typing import Any
 
-from ...utils.display import display
 from ...context.context import CLIContext
+
+from ...layout.package import PackageLayout
+
+# ---------------------------------------------------------------------------
+# Installation
+# ---------------------------------------------------------------------------
 
 def install(
     *,
@@ -12,53 +17,64 @@ def install(
     layout = context.CLIENT
 
     if layout is None:
-        raise RuntimeError("Client layout is unavailable.")
+        raise RuntimeError("Client layout is unavailable!")
 
     dry = values.get("dry", False) is True
     verbose = values.get("verbose", False) is True
 
     from ...layout.frontend import FrontendLayout
     from ...layout.backend import BackendLayout
+    from ...layout.workspace import WorkspaceLayout
+
+    from ...versioning.scope import package_scope
+    from ...versioning.workspace import select_workspace_packages
 
     config = layout.skeleton.config
 
-    install_backend = values.get("backend", False) is True
-    install_frontend = values.get("frontend", False) is True
+    # -----------------------------------------------------------------------
+    # Resolve requested targets
+    # -----------------------------------------------------------------------
+
+    install_backend = "backend" in values
+    install_frontend = "frontend" in values
+    install_workspace = "workspace" in values
+    install_packages = "packages" in values
 
     requested = any(
         (
             install_backend,
             install_frontend,
+            install_workspace,
+            install_packages,
         )
     )
 
-    # No explicit service selection:
-    # install whatever the client has configured.
+    # No explicit selection: install all configured targets.
 
     if not requested:
-
-        install_frontend = config.frontend is not None
         install_backend = config.backend is not None
+        install_frontend = config.frontend is not None
+        install_workspace = config.workspace is not None
 
-    # Validate explicitly requested services.
-
-    if install_frontend and config.frontend is None:
-        raise ValueError(
-            "Frontend service is not configured!"
-        )
+    # -----------------------------------------------------------------------
+    # Validate requested targets
+    # -----------------------------------------------------------------------
 
     if install_backend and config.backend is None:
-        raise ValueError(
-            "Backend service is not configured!"
-        )
+        raise ValueError("Backend service is not configured!")
 
-    # Resolve configured layouts.
+    if install_frontend and config.frontend is None:
+        raise ValueError("Frontend service is not configured!")
 
-    frontend: FrontendLayout | None = (
-        layout.frontend
-        if install_frontend
-        else None
-    )
+    if install_workspace and config.workspace is None:
+        raise ValueError("Workspace is not configured!")
+
+    if install_packages and config.workspace is None:
+        raise ValueError("Workspace is not configured!")
+
+    # -----------------------------------------------------------------------
+    # Resolve layouts
+    # -----------------------------------------------------------------------
 
     backend: BackendLayout | None = (
         layout.backend
@@ -66,88 +82,161 @@ def install(
         else None
     )
 
-    from ...environment.runner import run
+    frontend: FrontendLayout | None = (
+        layout.frontend
+        if install_frontend
+        else None
+    )
+
+    workspace: WorkspaceLayout | None = (
+        layout.workspace
+        if config.workspace is not None
+        else None
+    )
+
+    # -----------------------------------------------------------------------
+    # Resolve workspace installation targets
+    # -----------------------------------------------------------------------
+
+    # A full workspace installation includes all configured workspace
+    # members, so individual package selections are unnecessary!
+
+    workspace_selectors: list[str] = []
+
+    frontend_is_member = (
+        frontend is not None
+        and workspace is not None
+        and workspace.is_member(frontend.root)
+    )
+
+    install_frontend_separately = (
+        frontend is not None
+        and not frontend_is_member
+    )
+
+    # -----------------------------------------------------------------------
+    # Selected packages
+    # -----------------------------------------------------------------------
+
+    if install_packages and not install_workspace:
+
+        if workspace is None:
+            raise RuntimeError("Workspace layout is unavailable!")
+
+        selection = package_scope(values)
+
+        packages: list[PackageLayout] = select_workspace_packages(
+            workspace=workspace,
+            selection=selection,
+        )
+
+        workspace_selectors.extend(
+
+            package.root.relative_to(
+                workspace.root
+            ).as_posix()
+
+            for package in packages
+        )
+
+    # -----------------------------------------------------------------------
+    # Frontend workspace member
+    # -----------------------------------------------------------------------
+
+    if frontend_is_member and not install_workspace:
+
+        if workspace is None or frontend is None:
+            raise RuntimeError("Workspace layout is unavailable!")
+
+        workspace_selectors.append(
+            frontend.root.relative_to(
+                workspace.root
+            ).as_posix()
+        )
+
+    # -----------------------------------------------------------------------
+    # Backend
+    # -----------------------------------------------------------------------
 
     if backend is not None:
 
-        python = backend.venv_python
+        result = backend.install(
+            description="Installing backend dependencies",
+            editable=values.get("editable", False) is True,
+            dry=dry,
+            verbose=verbose,
+        )
 
-        if not python.is_file():
-            print(
-                "Backend virtual environment is missing or incomplete:\n"
-                f"{python}\n"
-                "Run skeleton --init first."
-            )
-            return 1
+        if result != 0:
+            return result
 
-        description = "Installing backend dependencies"
+    # -----------------------------------------------------------------------
+    # Workspace
+    # -----------------------------------------------------------------------
 
-        command = [
-            str(python),
-            "-m",
-            "pip",
-            "install",
-        ]
+    if install_workspace:
 
-        if values.get("editable", False) is True:
-            command.append("-e")
+        if workspace is None:
 
-        command.append(".")
-
-        if dry:
-            display(
-                description=description,
-                command=command,
-                cwd=backend.root,
+            raise RuntimeError(
+                "Workspace layout is unavailable."
             )
 
-        else:
-            result = run(
-                command=command,
-                cwd=backend.root,
-                verbose=verbose,
-                check=False,
-                description=description,
-            )
+        result = workspace.install(
+            description="Installing workspace dependencies",
+            dry=dry,
+            verbose=verbose,
+        )
 
-            if result != 0:
-                return result
+        if result != 0:
+            return result
 
-    if frontend is not None:
+    elif workspace_selectors:
 
-        package = frontend.package
+        if workspace is None:
 
-        if not package.is_file():
-            print(f"Frontend package.json not found:\n{package}")
-            return 1
+            raise RuntimeError("Workspace layout is unavailable!")
 
-        description = "Installing frontend dependencies"
+        # -----------------------------------------------------------------------
+        # Selected workspace members
+        # -----------------------------------------------------------------------
 
-        command = [
-            frontend.npm,
-            "install",
-        ]
+        selectors = list(dict.fromkeys(workspace_selectors))
 
-        if dry:
-            display(
-                description=description,
-                command=command,
-                cwd=frontend.root,
-            )
+        result = workspace.install(
+            description="Installing selected workspace dependencies",
+            dry=dry,
+            verbose=verbose,
+            workspaces=selectors,
+        )
 
-        else:
-            result = run(
-                command=command,
-                cwd=frontend.root,
-                verbose=verbose,
-                check=False,
-                description=description,
-            )
+        if result != 0:
+            return result
 
-            if result != 0:
-                return result
+    # -----------------------------------------------------------------------
+    # Standalone frontend
+    # -----------------------------------------------------------------------
+
+    if install_frontend_separately:
+
+        if frontend is None:
+            raise RuntimeError("Frontend layout is unavailable!")
+
+        result = frontend.install(
+            description="Installing frontend dependencies",
+            dry=dry,
+            verbose=verbose,
+        )
+
+        if result != 0:
+            return result
+
+    # -----------------------------------------------------------------------
+    # Completion
+    # -----------------------------------------------------------------------
 
     if dry:
+
         print("\nDRY RUN: No dependencies installed!")
 
     return 0

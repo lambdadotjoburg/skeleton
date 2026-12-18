@@ -1,39 +1,34 @@
 ## Client-defined scripts
 
-Skeleton allows client projects to expose
-their own custom npm scripts through the
-command-line interface at the project root.
+Skeleton exposes client-defined npm scripts through `--script`,
+allowing scripts in the frontend, workspace root, or individual
+workspace packages to be executed directly.
 
-Define scripts in the client's `package.json`:
+Define scripts in the relevant `package.json`:
 
 ```json
 {
     "scripts": {
         "build:packages": "tsc --build",
-        "watch:packages": "tsc --build --watch",
-        "clean:packages": "tsc --build --clean"
+        "watch:packages": "tsc --build --watch"
     }
 }
 ```
 
-Run a script through Skeleton using `--script`:
+Target the project containing the script:
 
 ```bash
-skeleton --script build:packages
-skeleton --script watch:packages
-skeleton --script clean:packages
+skeleton --script frontend build:packages
+skeleton --script workspace build:packages
+skeleton --script packages client-package build:packages
 ```
 
-Skeleton delegates execution to `npm`, invoking
-the requested script from the client's project context.
+- `frontend` executes scripts from the frontend project.
+- `workspace` executes scripts from the root-level workspace.
+- `packages` targets an individual workspace package.
 
-This allows clients to extend Skeleton's command-line
-without requiring changes to the framework's internals.
+Skeleton delegates execution to npm from the selected project's directory.
 
-**Built-in operations remain independent.**
-
-Commands such as `--start`, `--dist`, and `--preview`
-are managed by skeleton and do not depend on `npm` script.
-
-Client projects can therefore customize `package.json` scripts
-without changing the behaviour of skeleton's built-in commands.
+This provides flexible project-specific automation
+without modifying Skeleton's built-in operations,
+such as `--start`, `--dist`, and `--preview`.

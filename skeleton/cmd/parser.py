@@ -10,6 +10,13 @@ from .command import Command
 
 ScopeState: TypeAlias = tuple[dict[str, Any], set[str]]
 
+def parse_default(
+    definition: DefinitionT[ContextT],
+    tokens: list[str],
+) -> Values:
+
+    return _parse(definition, tokens)
+
 def parse(
     definition: DefinitionT[ContextT],
     tokens: list[str],

@@ -9,33 +9,59 @@ def layout(
 ) -> int:
 
     client = context.CLIENT
-    
+
     if client is None:
-        raise RuntimeError(
-            "Client layout is unavailable."
-        )
+        raise RuntimeError("Client layout is unavailable!")
 
     configuration = client.skeleton.data
 
-    scopes: list[str] = values["scope"]
+    # -----------------------------------------------------------------------
+    # Resolve requested scopes
+    # -----------------------------------------------------------------------
+
+    available = (
+        "mode",
+        "metadata",
+        "frontend",
+        "backend",
+        "gateway",
+        "plugins",
+        "workspace",
+    )
+
+    scopes = [
+        scope
+        for scope in available
+        if scope in values
+    ]
+
+    # -----------------------------------------------------------------------
+    # Resolve configuration
+    # -----------------------------------------------------------------------
 
     if not scopes:
+        
         target = configuration.copy()
 
     else:
+
         target = {
             scope: configuration[scope]
             for scope in scopes
             if scope in configuration
         }
 
+    # -----------------------------------------------------------------------
+    # Display
+    # -----------------------------------------------------------------------
+
     import json
 
-    data = json.dumps(
-        target,
-        indent=4,
+    print(
+        json.dumps(
+            target,
+            indent=4,
+        )
     )
-
-    print(data)
 
     return 0

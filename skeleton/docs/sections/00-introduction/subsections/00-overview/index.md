@@ -1,11 +1,11 @@
 ## Overview
 
 Skeleton is a full-stack application orchestration framework
-that combines Python orchestration, a FastAPI reverse-proxy gateway,
-a Python backend, and a TypeScript frontend.
+that combines a Python orchestration layer, a FastAPI reverse-proxy gateway,
+and optional services, like a Python backend & a TypeScript frontend.
 
 It provides a structured development workflow for configuring,
-initializing, installing, running, and building full-stack applications.
+initializing, installing, building & running full-stack applications.
 
 Skeleton supports multiple frontend profiles and manages the development
-environments and tooling required by each application component.
+environments, workspaces & tooling required by each application component.

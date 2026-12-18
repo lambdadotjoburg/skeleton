@@ -1,0 +1,33 @@
+{
+    "name": "@{{ org }}/{{ name }}",
+    
+    "version": "{{ version }}",
+    "author": "{{ author }}",
+    "license": "MIT",
+    
+    "description": "{{ description }}",
+
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    
+    "exports": {
+        ".": {
+            "development": {
+                "types": "./src/index.ts",
+                "default": "./src/index.ts"
+            },
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist",
+        "LICENSE",
+        "README.md"
+    ],
+
+    "scripts": {
+        "custom:echo": "echo run \"skeleton --script packages {{ name }} custom:echo\" to execute ME!"
+    }
+}
